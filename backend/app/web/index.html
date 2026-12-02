@@ -64,6 +64,12 @@
       <button type="button" id="open-download-folder">Open download folder</button>
     </div>
     <details open><summary>Downloads</summary>
+      <div class="library-toolbar"><strong>Local playlist for saved stems</strong><button type="button" id="open-local-playlist">Open playlist folder</button><button type="button" id="refresh-local-playlist">Refresh playlist</button></div>
+      <p class="hint" id="local-playlist-status" role="status" aria-live="polite">Checking local playlist…</p>
+      <details><summary>How to use saved stems</summary>
+        <ol class="hint"><li>Download the audio or video and wait until it is ready.</li><li>Click <strong>Open playlist folder</strong>. Browse to <strong>Companion Downloads.m3u8</strong> in VirtualDJ and load tracks from that playlist.</li><li>Right-click a track and choose <strong>Save prepared stems</strong> (called <strong>Prepare saved stems</strong> in some versions), or set <strong>stemsSavedStems</strong> to <strong>Automatic</strong> in VirtualDJ to save stems after separation.</li></ol>
+        <p class="hint">Companion keeps this local playlist up to date. Reopen it in VirtualDJ after downloads change. Load from this playlist again to reuse local saved stems; online search entries remain separate. VirtualDJ creates the stems. Companion does not change your VirtualDJ settings. Keep the playlists and media folders together when moving your library.</p>
+      </details>
       <div class="library-toolbar"><label for="filename-mode">Save new files using</label><select id="filename-mode" aria-describedby="filename-hint"><option value="id">Video ID</option><option value="title">Track title + ID</option></select></div>
       <p class="hint" id="filename-hint">Applies to new downloads only. Existing files keep their names. A unique ID keeps tracks with the same title separate.</p>
       <p class="hint">No library or per-file size limit. Downloads stop at low disk space (2 GB reserve); free up space and retry. One download at a time, up to 20 queued. Unload a track before removing its saved file.</p><div id="download-tracks" class="library-list"></div></details>

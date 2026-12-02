@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 - 2026-12-02
+
+- Maintain a local-file `Companion Downloads.m3u8` playlist for completed audio and video downloads, with portable relative paths and automatic refresh.
+- Add local playlist status, refresh and folder controls, plus guidance for using VirtualDJ's own saved stems with local tracks.
+- Include VirtualDJ title/artist metadata so new local playlist entries display track names instead of file IDs.
+- Keep online track identities and exports unchanged. Windows VirtualDJ testing verified manual/automatic local stem saving and prepared-track reload after restart; macOS device testing remains outstanding.
+- Extend macOS extracted-package tests with real audio/video local playlists, relocation, stem-file preservation and playlist persistence through an application update.
+- Includes macOS 0.5.0 beta 1 for Intel and Apple Silicon.
+
 ## 0.4.1 - 2026-11-27
 
 - Wait until yt-dlp's `available_at` timestamp before requesting a YouTube audio stream, fixing a cause of HTTP 502 track-loading errors.

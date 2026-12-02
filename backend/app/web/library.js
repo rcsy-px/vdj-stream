@@ -52,6 +52,10 @@
     el("export-setlist").href = `/api/library/setlists/${state.active}/export`;
     el("library-storage").textContent = `${formatBytes(state.usedBytes)} used`;
     el("library-free-space").textContent = `Unlimited storage · ${formatBytes(state.freeBytes)} free on disk`;
+    const playlist = state.localPlaylist;
+    el("local-playlist-status").textContent = playlist?.error || (playlist?.ready
+      ? `${playlist.filename} · ${playlist.tracks} saved ${playlist.tracks === 1 ? "track" : "tracks"} · updates automatically`
+      : "Local playlist is not ready. Click Refresh playlist to retry.");
     const tracks = await request(`/api/library/folders/set-${state.active}`);
     fill("setlist-tracks", tracks.map(t => row(t.title, `${t.artist}${t.video ? " · Video" : ""}`, [
       button("Download audio", () => trackAction(t.id, "audio")), button("Download video", () => trackAction(t.id, "video")),
@@ -115,6 +119,17 @@
     try {
       await request("/api/library/open-download-folder", {});
       el("library-message").textContent = "Download folder opened on this computer.";
+    } catch (error) { el("library-message").textContent = error.message; }
+    finally { opener.disabled = false; }
+  });
+  el("refresh-local-playlist").addEventListener("click", () => perform(() => request("/api/library/local-playlist/refresh", {})));
+  el("open-local-playlist").addEventListener("click", async () => {
+    const opener = el("open-local-playlist");
+    opener.disabled = true;
+    try {
+      await request("/api/library/local-playlist/open-folder", {});
+      el("library-message").textContent = "Playlist folder opened. Browse to Companion Downloads.m3u8 in VirtualDJ to use local files.";
+      await refresh();
     } catch (error) { el("library-message").textContent = error.message; }
     finally { opener.disabled = false; }
   });

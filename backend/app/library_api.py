@@ -66,6 +66,23 @@ def routes(library, token, app_busy=lambda: False):
         library.set_filename_mode(body.mode)
         return {'ok': True}
 
+    @router.post('/api/library/local-playlist/refresh')
+    async def refresh_local_playlist(request: Request):
+        authorize(request)
+        result = await asyncio.to_thread(library.refresh_local_playlist)
+        if not result['ready']:
+            raise HTTPException(503, result['error'])
+        return result
+
+    @router.post('/api/library/local-playlist/open-folder')
+    async def open_local_playlist_folder(request: Request):
+        authorize(request)
+        try:
+            await asyncio.to_thread(library.open_local_playlist_folder)
+        except (OSError, RuntimeError, subprocess.SubprocessError) as exc:
+            raise HTTPException(503, 'Could not open the local playlist folder. Refresh the playlist and try again.') from exc
+        return {'ok': True}
+
     @router.post('/api/library/search-source')
     async def search_source(request: Request, body: SearchSettings):
         authorize(request)

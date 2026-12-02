@@ -16,6 +16,7 @@ import uuid
 import weakref
 import xml.etree.ElementTree as ET
 from urllib.parse import unquote
+from .local_playlist import LocalDownloadPlaylist
 
 log = logging.getLogger(__name__)
 ID = re.compile(r'^[A-Za-z0-9_-]{11}$')
@@ -65,6 +66,7 @@ class Library:
         self.media_locks = weakref.WeakValueDictionary()
         self.poller = None
         self.history_seen = {}
+        self.local_playlist = LocalDownloadPlaylist(self.root)
 
     @contextmanager
     def db(self):
@@ -89,11 +91,13 @@ class Library:
         if stage.exists():
             shutil.rmtree(stage)
         stage.mkdir()
+        self.refresh_local_playlist()
 
     async def start(self):
         self.initialize()
         async def poll():
             while True:
+                await asyncio.to_thread(self.refresh_local_playlist)
                 try:
                     await asyncio.to_thread(self.import_history)
                 except Exception:
@@ -245,6 +249,28 @@ class Library:
                      'netsearch://plugin-VDJ Companion Source/' + item['id']]
         return '\n'.join(rows) + '\n'
 
+    def _local_playlist_items(self):
+        with self.db() as db:
+            rows = db.execute("""SELECT d.track, d.filename, t.title, t.artist, t.duration
+                FROM downloads d LEFT JOIN tracks t
+                ON t.id = CASE WHEN d.track LIKE 'video:%' THEN substr(d.track,7) ELSE d.track END
+                WHERE d.state='ready' ORDER BY t.title COLLATE NOCASE, d.track""").fetchall()
+        media = (self.root / 'media').resolve()
+        for row in rows:
+            if not row['filename']:
+                continue
+            path = (media / row['filename']).resolve()
+            if path.parent == media and path.is_file() and path.stat().st_size > 0:
+                yield row['title'] or row['track'], row['artist'] or '', row['duration'], path
+
+    def refresh_local_playlist(self):
+        return self.local_playlist.refresh(self._local_playlist_items)
+
+    def open_local_playlist_folder(self):
+        if not self.refresh_local_playlist()['ready']:
+            raise RuntimeError('Local playlist is not ready.')
+        self._open_folder(self.local_playlist.path.parent)
+
     def import_history(self):
         home = self.history_home if self.history_home is not None else vdj_home()
         if not home:
@@ -348,6 +374,7 @@ class Library:
             with self.db() as db:
                 db.execute("INSERT INTO downloads(track,state,error,filename,size) VALUES (?,'ready','',?,?) ON CONFLICT(track) DO UPDATE SET state='ready',error='',filename=excluded.filename,size=excluded.size", (track, path.name, path.stat().st_size))
             log.info('Recovered saved media for %s; no download needed.', track)
+            self.refresh_local_playlist()
             return path
         return None
 
@@ -375,11 +402,16 @@ class Library:
                 'playbackMode': self.playback_mode(),
                 'filenameMode': self.filename_mode(),
                 'searchSource': self.search_source(),
+                'localPlaylist': dict(self.local_playlist.status),
                 'history': self.tracks('history')}
 
     def open_download_folder(self):
         folder = (self.root / 'media').resolve()
         folder.mkdir(parents=True, exist_ok=True)
+        self._open_folder(folder)
+
+    @staticmethod
+    def _open_folder(folder):
         if sys.platform == 'win32':
             os.startfile(str(folder))
         elif sys.platform == 'darwin':
@@ -472,6 +504,7 @@ class Library:
             if stage.exists():
                 shutil.rmtree(stage)
             self.tasks.pop(track, None)
+            self.refresh_local_playlist()
 
     async def cancel(self, track):
         track_parts(track)
@@ -490,3 +523,4 @@ class Library:
                 path.unlink()
             with self.db() as db:
                 db.execute('DELETE FROM downloads WHERE track=?', (track,))
+            self.refresh_local_playlist()

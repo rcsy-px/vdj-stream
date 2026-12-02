@@ -1,6 +1,6 @@
 # Library, setlists and video
 
-Available in Windows 0.4.1 and macOS 0.4.1 beta 1. The macOS build remains a public beta; real-device VirtualDJ testing is still needed.
+Available in Windows 0.5.0 and macOS 0.5.0 beta 1. The macOS build remains a public beta; real-device VirtualDJ testing is still needed.
 
 ## Prepare a Windows test session
 
@@ -10,7 +10,7 @@ Available in Windows 0.4.1 and macOS 0.4.1 beta 1. The macOS build remains a pub
    `Plugins64/OnlineSources` folder before installing this version.
 3. Extract the release ZIP to a **new permanent folder**, then run its
    `START.bat`. The launcher installs the source plugin.
-4. Confirm the panel shows **0.4.1**, then open VirtualDJ.
+4. Confirm the panel shows **0.5.0**, then open VirtualDJ.
 
 The new installation uses its own data folder. Do not run two Companion backends on port
 8765 at once. To roll back, quit VirtualDJ, stop the new backend, restore the
@@ -111,6 +111,45 @@ files in the staging folder are never reused. Continue backing up the whole
 
 VirtualDJ can still show a loading bar while buffering a saved file through
 Companion's local server. This alone does not mean YouTube is being downloaded again.
+
+## Local downloads and saved stems
+
+Companion maintains `data/library/playlists/Companion Downloads.m3u8` with local
+file references to completed audio and video downloads. It refreshes after
+downloads, recovery, removal and startup, and checks for external file changes
+every 30 seconds while Companion runs. Missing, empty and unfinished files are
+excluded. **Refresh playlist** retries immediately if the file is temporarily busy.
+
+1. In **Library & Setlists → Downloads**, click **Open playlist folder**.
+2. Browse to `Companion Downloads.m3u8` in VirtualDJ and load songs from that
+   playlist. Reopen the playlist after its contents change.
+3. Right-click a track and choose **Save prepared stems** (called **Prepare saved
+   stems** in some versions), or enable **stemsSavedStems → Automatic**
+   to save stems after VirtualDJ separates them. See the
+   [VirtualDJ stems guide](https://virtualdj.com/manuals/virtualdj/interface/stems2.html).
+4. On subsequent plays, use the same local playlist entries.
+
+VirtualDJ performs the separation and manages its saved stems. Companion does not
+generate stem files, change VirtualDJ settings, or claim that online search
+entries reuse the stems of their local counterparts. Existing online setlist
+exports retain their original behavior. Tracks played from this local playlist
+are not currently included in Companion's provider-only **Played in VirtualDJ**
+history import.
+
+Paths are relative: keep the entire `data/library` folder together when moving
+or backing it up. This generated playlist is for this local library, not a way
+to share downloaded media. Manual edits are replaced at the next refresh.
+Removing a download makes its playlist entry disappear; VirtualDJ-created stem
+files are left alone. Title and artist metadata are included for VirtualDJ's
+first import; existing VirtualDJ database entries may retain their previous tags.
+
+Windows acceptance testing on VirtualDJ 2025 b8472 verified manual stem saving,
+automatic saving for local MP4 and M4A files, and loading the prepared video after
+restarting VirtualDJ. The saved-stems indicator and Stems 2.0 controls were
+available; the existing stem file was not rewritten on that reload. The stem
+files were also checked for five audio streams. This was a functional UI/file
+check, not an assessment of audible separation quality. macOS still needs the
+same real-device acceptance test.
 
 ## Video
 

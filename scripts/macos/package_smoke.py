@@ -74,6 +74,10 @@ async def check():
         await browser.close()
 asyncio.run(check())
 """], cwd=app, env=env, check=True, timeout=60)
+    subprocess.run([python, str(ROOT / 'scripts/macos/local_playlist_smoke.py'), str(app)],
+                   cwd=app, env=env, check=True, timeout=120)
+    playlist = app / 'data/library/playlists/Companion Downloads.m3u8'
+    playlist_before_update = playlist.read_bytes()
     with (destination / "runtime.log").open("w+") as log:
         process = subprocess.Popen([python, "scripts/macos/runtime.py", "start"], cwd=app, env=env, stdout=log, stderr=log)
         try:
@@ -84,6 +88,9 @@ asyncio.run(check())
                     with urllib.request.urlopen("http://127.0.0.1:8765/api/health", timeout=1) as response:
                         health = json.load(response)
                     assert health['ok'], health
+                    with urllib.request.urlopen('http://127.0.0.1:8765/api/library', timeout=2) as response:
+                        library = json.load(response)
+                    assert library['localPlaylist']['ready'] and library['localPlaylist']['tracks'] == 2
                     break
                 except OSError:
                     time.sleep(.5)
@@ -164,6 +171,13 @@ runpy.run_path('scripts/macos/runtime.py', run_name='__main__')
                     if health.get('appUpdateResult', {}).get('id') == job['id']:
                         assert health['appUpdateResult']['ok'], health
                         assert health['version'] == next_version and health['ok'], health
+                        with urllib.request.urlopen('http://127.0.0.1:8765/api/library', timeout=2) as response:
+                            library = json.load(response)
+                        assert library['localPlaylist']['ready'] and library['localPlaylist']['tracks'] == 2
+                        assert playlist.read_bytes() == playlist_before_update
+                        for entry in playlist.read_text(encoding='utf-8').splitlines():
+                            if entry and not entry.startswith('#'):
+                                assert (playlist.parent / entry).is_file()
                         break
                 except OSError:
                     pass

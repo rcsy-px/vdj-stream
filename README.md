@@ -4,7 +4,7 @@
 
 <h1 align="center">VDJ Companion</h1>
 
-> **New in 0.4.1:** fixes an HTTP 502 track-loading error when YouTube requires a short wait before streaming. YouTube Music search, saved downloads and setlists remain available.
+> **New in 0.5.0:** a local playlist for your downloads lets VirtualDJ prepare and save stems for later use. Open it from **Library & Setlists → Downloads → Open playlist folder**.
 > [Library guide](docs/LIBRARY-PREVIEW.md) · [macOS public beta](docs/MACOS.md)
 
 <p align="center">
@@ -62,6 +62,7 @@ Open **[127.0.0.1:8765](http://127.0.0.1:8765/)** whenever the backend is runnin
 | Live logs | Shows activity and error details for troubleshooting. |
 | Search source | Choose YouTube, YouTube Music Songs, or YouTube Music Videos; then search again in VirtualDJ. |
 | Save new files using | Choose ID-only or track title + ID filenames. Existing files keep their names. |
+| Local playlist for saved stems | Open the generated download playlist in VirtualDJ to use its local-file stem saving. |
 | Shutdown backend | Stops the service. Use it when you're finished streaming. |
 
 `STOP.bat` also stops the service. `START-DEBUG.bat` opens a visible console for troubleshooting.

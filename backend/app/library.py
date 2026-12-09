@@ -118,6 +118,7 @@ class Library:
                 (t.videoId, t.title, t.channelName or '', t.durationSeconds or 0, t.thumbnailUrl or '') for t in items])
 
     def remember_search(self, query, items):
+        items = [t for t in items if ID.fullmatch(t.videoId)]
         self.remember(items)
         with self.db() as db:
             db.execute('INSERT OR REPLACE INTO config VALUES (?,?)', ('last_search', json.dumps([t.videoId for t in items])))

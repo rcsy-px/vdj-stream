@@ -17,6 +17,7 @@ import weakref
 import xml.etree.ElementTree as ET
 from urllib.parse import unquote
 from .local_playlist import LocalDownloadPlaylist
+from .ytdlp_runner import PREFERRED_CLIENT_ARGS, YtDlpBusyError
 
 log = logging.getLogger(__name__)
 ID = re.compile(r'^[A-Za-z0-9_-]{11}$')
@@ -117,6 +118,7 @@ class Library:
                 (t.videoId, t.title, t.channelName or '', t.durationSeconds or 0, t.thumbnailUrl or '') for t in items])
 
     def remember_search(self, query, items):
+        items = [t for t in items if ID.fullmatch(t.videoId)]
         self.remember(items)
         with self.db() as db:
             db.execute('INSERT OR REPLACE INTO config VALUES (?,?)', ('last_search', json.dumps([t.videoId for t in items])))
@@ -483,7 +485,16 @@ class Library:
                         '--no-simulate']
                 if video:
                     args += ['--merge-output-format', 'mp4']
-                await self.run_download(*args, f'https://www.youtube.com/watch?v={video_id}')
+                url = f'https://www.youtube.com/watch?v={video_id}'
+                try:
+                    await self.run_download(*PREFERRED_CLIENT_ARGS, *args, url)
+                except YtDlpBusyError:
+                    raise
+                except RuntimeError as exc:
+                    log.info('visionOS client failed for %s (%s); retrying with default clients', track, exc)
+                    for partial in stage.iterdir():
+                        shutil.rmtree(partial) if partial.is_dir() else partial.unlink()
+                    await self.run_download(*args, url)
                 files = [p for p in stage.glob('media.*') if p.suffix in ('.mp4', '.m4a', '.webm', '.opus', '.ogg')]
                 if len(files) != 1 or files[0].stat().st_size <= 0:
                     raise ValueError('Download did not produce a complete supported file.')

@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from ..library import ID
 from ..models import TrackSearchResult
 from ..ytdlp_runner import YtDlpRunner
 from .base import SearchProvider, duration_to_seconds, youtube_thumbnail_url
@@ -27,9 +28,10 @@ class YtDlpSearchProvider(SearchProvider):
                 item = json.loads(line)
             except json.JSONDecodeError:
                 continue
-            video_id = item.get("id")
+            video_id = item.get("id") or ""
             title = item.get("title")
-            if not video_id or not title or video_id in seen:
+            # Searches can also return channels and playlists; only videos are playable.
+            if not ID.fullmatch(video_id) or not title or video_id in seen:
                 continue
             seen.add(video_id)
             duration = item.get("duration")

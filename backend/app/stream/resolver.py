@@ -1,5 +1,6 @@
 import asyncio
 import json
+import logging
 import re
 import time
 from pathlib import Path
@@ -9,7 +10,9 @@ from urllib.parse import parse_qs, urlparse
 from ..models import ResolvedFormat
 from .formats import ResolvedStream
 from .naming import audio_extension
-from ..ytdlp_runner import YtDlpRunner
+from ..ytdlp_runner import PREFERRED_CLIENT_ARGS, YtDlpBusyError, YtDlpRunner
+
+logger = logging.getLogger(__name__)
 
 VIDEO_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]{11}$")
 
@@ -52,16 +55,14 @@ class YtDlpResolver:
         if cached and cached[0] > int(time.time()) and not force:
             self._cache.move_to_end(video_id)
             return cached[1]
-        stdout = await self.runner.run(
-            "--dump-single-json", "--no-playlist", "--no-warnings",
-            "-f", "bestaudio[ext=m4a]/bestaudio",
-            f"https://www.youtube.com/watch?v={video_id}",
-            timeout=self.timeout_seconds,
-        )
-        info = json.loads(stdout)
-        upstream_url = info.get("url")
-        if not upstream_url:
-            raise RuntimeError("yt-dlp did not return a playable audio URL")
+        try:
+            info = await self._extract(video_id, PREFERRED_CLIENT_ARGS)
+        except YtDlpBusyError:
+            raise
+        except (RuntimeError, ValueError) as exc:
+            logger.info("visionOS client failed for %s (%s); retrying with default clients", video_id, exc)
+            info = await self._extract(video_id, ())
+        upstream_url = info["url"]
         expires = self._expiry_from_url(upstream_url)
         available_at = info.get("available_at")
         if available_at is None and info.get("requested_downloads"):
@@ -94,6 +95,18 @@ class YtDlpResolver:
         while len(self._cache) > self.max_cache_entries:
             self._cache.popitem(last=False)
         return stream
+
+    async def _extract(self, video_id: str, client_args: tuple[str, ...]) -> dict:
+        stdout = await self.runner.run(
+            "--dump-single-json", "--no-playlist", "--no-warnings", *client_args,
+            "-f", "bestaudio[ext=m4a]/bestaudio",
+            f"https://www.youtube.com/watch?v={video_id}",
+            timeout=self.timeout_seconds,
+        )
+        info = json.loads(stdout)
+        if not isinstance(info, dict) or not info.get("url"):
+            raise RuntimeError("yt-dlp did not return a playable audio URL")
+        return info
 
     @staticmethod
     def _expiry_from_url(url: str) -> int | None:

@@ -5,6 +5,7 @@ from urllib.parse import quote_plus
 
 from playwright.async_api import Browser, Playwright, async_playwright
 
+from ..library import ID
 from ..models import TrackSearchResult
 from ..browser_tools import chromium_executable
 from .base import SearchProvider, duration_to_seconds, youtube_thumbnail_url
@@ -128,7 +129,7 @@ class ChromiumYouTubeSearchProvider(SearchProvider):
         for item in raw_results:
             video_id = item.get("videoId", "")
             title = item.get("title", "").strip()
-            if not video_id or video_id in seen or not title:
+            if not ID.fullmatch(video_id) or video_id in seen or not title:
                 continue
             seen.add(video_id)
             duration = item.get("durationText")

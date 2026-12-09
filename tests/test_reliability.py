@@ -10,6 +10,8 @@ from fastapi.testclient import TestClient
 
 from backend.app.main import app, shutdown_token
 from backend.app.diagnostics import Diagnostics
+from backend.app.models import TrackSearchResult
+from backend.app.search.ytdlp_search import YtDlpSearchProvider
 from backend.app.stream.formats import ResolvedStream
 from backend.app.stream.naming import stream_filename
 from backend.app.stream.proxy import proxy_youtube_stream
@@ -152,6 +154,30 @@ def test_search_failure_differs_from_no_results(monkeypatch, failure, expected):
     monkeypatch.setattr('backend.app.main.browser_search.search', search)
     with TestClient(app) as client:
         assert client.get('/api/vdj/source/search?q=test').status_code == expected
+
+
+async def test_ytdlp_search_skips_channels_and_playlists():
+    lines = [{'id': 'UCbTr9gPHiKV60TAokK1mFcQ', 'title': 'MADAME', 'ie_key': 'YoutubeTab'},
+             {'id': 'PLabcdefghijklmnopqrstuvwxyz0123', 'title': 'Playlist'},
+             {'id': 'abcdefghijk', 'title': 'Song', 'duration': 125}]
+    class Runner:
+        async def run(self, *args, timeout):
+            return '\n'.join(json.dumps(line) for line in lines)
+    provider = YtDlpSearchProvider(Path('yt-dlp'), runner=Runner())
+    assert [r.videoId for r in await provider.search('madame', 25)] == ['abcdefghijk']
+
+
+def test_vdj_search_ignores_non_video_results(monkeypatch):
+    def result(video_id):
+        return TrackSearchResult(id='youtube:' + video_id, provider='ytdlp_search', videoId=video_id,
+                                 title='MADAME', watchUrl='https://www.youtube.com/watch?v=' + video_id)
+    async def cached(*args):  # a channel cached before search results were filtered
+        return 'ytdlp_search', [result('UCbTr9gPHiKV60TAokK1mFcQ'), result('abcdefghijk')]
+    monkeypatch.setattr('backend.app.main.cache.get', cached)
+    with TestClient(app) as client:
+        response = client.get('/api/vdj/source/search?q=madame')
+    assert response.status_code == 200
+    assert [row.split('\t')[0] for row in response.text.splitlines()] == ['abcdefghijk']
 
 
 def test_resolve_timeout_and_busy_are_actionable(monkeypatch):
@@ -384,3 +410,48 @@ async def test_availability_wait_obeys_request_deadline_and_cancellation(monkeyp
         assert error.value.status_code == 504
         assert 'Proxy timed out for abcdefghijk' in caplog.text
     assert stopped.is_set()
+
+
+async def test_resolver_prefers_visionos_client(monkeypatch):
+    resolver = YtDlpResolver(Path('unused'))
+    calls = []
+    async def run(*args, **kwargs):
+        calls.append(args)
+        return json.dumps({'url': 'https://audio.example/file'})
+    monkeypatch.setattr(resolver.runner, 'run', run)
+    await resolver.resolve('abcdefghijk')
+    assert len(calls) == 1
+    assert 'youtube:player_client=visionos' in calls[0]
+
+
+@pytest.mark.parametrize('failure', [
+    RuntimeError('yt-dlp failed'), json.dumps({'title': 'no url'}), 'not json',
+])
+async def test_resolver_falls_back_to_default_clients(monkeypatch, failure):
+    resolver = YtDlpResolver(Path('unused'))
+    calls = []
+    async def run(*args, **kwargs):
+        calls.append(args)
+        if len(calls) == 1:
+            if isinstance(failure, Exception):
+                raise failure
+            return failure
+        return json.dumps({'url': 'https://audio.example/fallback'})
+    monkeypatch.setattr(resolver.runner, 'run', run)
+    stream = await resolver.resolve('abcdefghijk')
+    assert stream.upstream_url == 'https://audio.example/fallback'
+    assert 'youtube:player_client=visionos' in calls[0]
+    assert '--extractor-args' not in calls[1]
+
+
+async def test_resolver_does_not_retry_when_engine_busy(monkeypatch):
+    resolver = YtDlpResolver(Path('unused'))
+    calls = 0
+    async def run(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        raise YtDlpBusyError('busy')
+    monkeypatch.setattr(resolver.runner, 'run', run)
+    with pytest.raises(YtDlpBusyError):
+        await resolver.resolve('abcdefghijk')
+    assert calls == 1

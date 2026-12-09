@@ -400,3 +400,28 @@ def test_title_filenames_are_safe_bounded_unique_and_keep_id(library, title):
     assert TRACK in name
     assert name != library.download_filename(other, '.m4a')
     assert name != library.download_filename('video:' + TRACK, '.m4a')
+
+
+@pytest.mark.parametrize('visionos_fails', [False, True])
+async def test_download_prefers_visionos_and_falls_back(library, monkeypatch, visionos_fails):
+    calls = []
+    class Runner:
+        async def run(self, *args, **kwargs):
+            calls.append(args)
+            output = Path(args[args.index('-o') + 1])
+            if visionos_fails and len(calls) == 1:
+                output.with_name('media.m4a.part').write_bytes(b'partial')
+                raise RuntimeError('yt-dlp failed')
+            Path(str(output).replace('%(ext)s', 'm4a')).write_bytes(b'complete fixture')
+    async def validate(*args):
+        pass
+    monkeypatch.setattr(library, 'validate_media', validate)
+    library.runner = Runner()
+    library.enqueue(TRACK)
+    await asyncio.gather(*library.tasks.values())
+    assert library.state()['downloads'][0]['state'] == 'ready'
+    assert 'youtube:player_client=visionos' in calls[0]
+    assert len(calls) == (2 if visionos_fails else 1)
+    if visionos_fails:
+        assert '--extractor-args' not in calls[1]
+    assert not list((library.root / 'staging').iterdir())

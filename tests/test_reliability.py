@@ -384,3 +384,48 @@ async def test_availability_wait_obeys_request_deadline_and_cancellation(monkeyp
         assert error.value.status_code == 504
         assert 'Proxy timed out for abcdefghijk' in caplog.text
     assert stopped.is_set()
+
+
+async def test_resolver_prefers_visionos_client(monkeypatch):
+    resolver = YtDlpResolver(Path('unused'))
+    calls = []
+    async def run(*args, **kwargs):
+        calls.append(args)
+        return json.dumps({'url': 'https://audio.example/file'})
+    monkeypatch.setattr(resolver.runner, 'run', run)
+    await resolver.resolve('abcdefghijk')
+    assert len(calls) == 1
+    assert 'youtube:player_client=visionos' in calls[0]
+
+
+@pytest.mark.parametrize('failure', [
+    RuntimeError('yt-dlp failed'), json.dumps({'title': 'no url'}), 'not json',
+])
+async def test_resolver_falls_back_to_default_clients(monkeypatch, failure):
+    resolver = YtDlpResolver(Path('unused'))
+    calls = []
+    async def run(*args, **kwargs):
+        calls.append(args)
+        if len(calls) == 1:
+            if isinstance(failure, Exception):
+                raise failure
+            return failure
+        return json.dumps({'url': 'https://audio.example/fallback'})
+    monkeypatch.setattr(resolver.runner, 'run', run)
+    stream = await resolver.resolve('abcdefghijk')
+    assert stream.upstream_url == 'https://audio.example/fallback'
+    assert 'youtube:player_client=visionos' in calls[0]
+    assert '--extractor-args' not in calls[1]
+
+
+async def test_resolver_does_not_retry_when_engine_busy(monkeypatch):
+    resolver = YtDlpResolver(Path('unused'))
+    calls = 0
+    async def run(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        raise YtDlpBusyError('busy')
+    monkeypatch.setattr(resolver.runner, 'run', run)
+    with pytest.raises(YtDlpBusyError):
+        await resolver.resolve('abcdefghijk')
+    assert calls == 1

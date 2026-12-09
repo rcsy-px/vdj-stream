@@ -10,6 +10,11 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
+# YouTube attaches pre-roll ads to TV/web clients, and yt-dlp then makes callers wait
+# for them (available_at) before media URLs work. The visionOS client gets no ads,
+# so streams start at once; callers retry with yt-dlp's default clients on failure.
+PREFERRED_CLIENT_ARGS = ("--extractor-args", "youtube:player_client=visionos")
+
 
 class YtDlpBusyError(RuntimeError):
     pass

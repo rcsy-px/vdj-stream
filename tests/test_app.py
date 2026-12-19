@@ -23,9 +23,9 @@ def test_health() -> None:
     with TestClient(app) as client:
         response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.json()["ok"] == all(
-        response.json()["tools"][name] for name in ("ytDlp", "ffmpeg", "chromium")
-    )
+    tools = response.json()["tools"]
+    required = ["ytDlp", "ffmpeg"] + (["chromium"] if tools["chromiumEnabled"] else [])
+    assert response.json()["ok"] == all(tools[name] for name in required)
 
 
 def test_status_page() -> None:

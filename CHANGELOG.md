@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Make Chromium optional on Windows and macOS. Disable or restore the search fallback from the panel or launcher. The preference persists across updates.
+- Import a shared YouTube or YouTube Music playlist link or a Google Takeout CSV as a new audio or video setlist. Title lookup for CSV imports is optional. No Google account connection or live sync is included.
+
 ## 0.5.0 - 2026-12-02
 
 - Maintain a local-file `Companion Downloads.m3u8` playlist for completed audio and video downloads, with portable relative paths and automatic refresh.

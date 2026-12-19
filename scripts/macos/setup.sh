@@ -72,7 +72,10 @@ if [ ! -x tools/yt-dlp/yt-dlp ]; then
 fi
 tools/yt-dlp/yt-dlp --ignore-config --version
 .venv/bin/python scripts/macos/install_ffmpeg.py
-.venv/bin/python -m playwright install chromium
+case "${1:-}" in
+  --no-chromium|--with-chromium) .venv/bin/python -m backend.app.browser_tools "$1" ;;
+  *) .venv/bin/python -m backend.app.browser_tools ;;
+esac
 if [ "${1:-}" != --skip-plugin-install ]; then
   .venv/bin/python scripts/macos/install_plugin.py
 fi

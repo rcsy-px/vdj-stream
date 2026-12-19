@@ -31,6 +31,7 @@ shows component status, live logs, and available updates.
 - Search and load tracks without leaving VirtualDJ; return to results with **Last search**.
 - Choose **YouTube Music · Songs** for music catalogue results, or **Videos** for music videos. No additional login required.
 - Save setlists, download audio for offline use, and prepare videos up to 720p.
+- [Import a YouTube playlist](docs/LIBRARY-PREVIEW.md#import-a-youtube-playlist) using a shared link or a Google Takeout CSV.
 - Browse played tracks from VirtualDJ History.
 - Set up with one launcher; no manual plugin copying or build tools required.
 - Update the YouTube engine from the control panel when a new version is available.
@@ -49,6 +50,18 @@ shows component status, live logs, and available updates.
 On later sessions, run `START.bat` before using the source. Keep the backend
 running while searching or streaming; you can close the browser tab.
 
+### Save space without Chromium
+
+Chromium is an optional backup for YouTube search. To skip its download, open
+PowerShell in the extracted folder and run `.\START.bat --no-chromium`.
+If Companion is already installed, click **Disable** next to **Chromium** in the
+control panel, choose **Shutdown backend**, then run `START.bat`. The launcher
+removes Companion’s own Chromium builds. The choice survives updates.
+
+Regular yt-dlp and YouTube Music searches still work. If yt-dlp search fails,
+there is no browser fallback. To restore it, click **Enable** and restart with the
+launcher, or run `.\START.bat --with-chromium` while Companion is stopped.
+
 ## Your control panel
 
 Open **[127.0.0.1:8765](http://127.0.0.1:8765/)** whenever the backend is running.
@@ -58,9 +71,10 @@ Open **[127.0.0.1:8765](http://127.0.0.1:8765/)** whenever the backend is runnin
 | Component status | Shows whether the backend and required tools are available. |
 | Check again | Refreshes the application and yt-dlp update checks. |
 | Update yt-dlp | Installs the latest stable YouTube engine when an update is available. |
-| Run checks | Tests both search providers, audio resolution, and receiving audio bytes. |
+| Run checks | Tests YouTube search, the fallback when enabled, and audio delivery. |
 | Live logs | Shows activity and error details for troubleshooting. |
 | Search source | Choose YouTube, YouTube Music Songs, or YouTube Music Videos; then search again in VirtualDJ. |
+| Import YouTube playlist | Create a new audio or video setlist from a link or an exported playlist. |
 | Save new files using | Choose ID-only or track title + ID filenames. Existing files keep their names. |
 | Local playlist for saved stems | Open the generated download playlist in VirtualDJ to use its local-file stem saving. |
 | Shutdown backend | Stops the service. Use it when you're finished streaming. |

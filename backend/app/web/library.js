@@ -13,7 +13,10 @@
     const response = await fetch(url, {cache: "no-store", ...(body !== undefined ? {
       method: "POST", headers: {"X-Shutdown-Token": token, "Content-Type": "application/json"}, body: JSON.stringify(body)
     } : {})});
-    if (!response.ok) { const error = await response.json(); throw new Error(error.detail || "Library request failed"); }
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(typeof error.detail === "string" ? error.detail : "Check the supplied library details and try again.");
+    }
     return response.json();
   }
   function button(label, action) {
@@ -111,6 +114,52 @@
   });
   el("new-setlist").addEventListener("submit", event => {
     event.preventDefault(); perform(async () => { await request("/api/library/setlists", {name: el("setlist-name").value}); el("setlist-name").value = ""; });
+  });
+  function showImportSource() {
+    const csv = el("import-source").value === "csv";
+    el("import-link-fields").hidden = el("import-link").disabled = csv;
+    el("import-csv-fields").hidden = el("import-csv").disabled = !csv;
+    el("import-csv").required = csv;
+  }
+  el("import-source").addEventListener("change", showImportSource);
+  showImportSource();
+  el("playlist-import").addEventListener("submit", async event => {
+    event.preventDefault();
+    if (busy) return;
+    busy = true;
+    const form = event.currentTarget;
+    const message = el("library-message");
+    const body = {name: el("import-name").value.trim(), mode: el("import-mode").value};
+    const csv = el("import-source").value === "csv";
+    const file = el("import-csv").files[0];
+    const controls = [...form.elements, el("active-setlist"), el("delete-setlist")].filter(node => !node.disabled);
+    controls.forEach(node => { node.disabled = true; });
+    message.textContent = "Reading playlist…";
+    el("import-submit").textContent = "Importing…";
+    try {
+      if (csv) {
+        if (!file || file.size > 256 * 1024 || !file.size) throw new Error("Choose one non-empty playlist CSV up to 256 KB.");
+        body.csv = await file.text();
+        body.name ||= file.name.replace(/\.csv$/i, "").slice(0, 80);
+        body.lookup = el("import-lookup").checked;
+      } else {
+        body.link = el("import-link").value.trim();
+      }
+      const result = await request("/api/library/setlists/import", body);
+      form.reset();
+      message.textContent = `Imported ${result.imported} ${result.imported === 1 ? "track" : "tracks"}` +
+        (result.skipped ? ` · ${result.skipped} skipped` : "") +
+        (result.unresolved ? ` · ${result.unresolved} title lookups unavailable` : "") +
+        ". Reopen VDJ Companion Source in VirtualDJ to see the new setlist.";
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      controls.forEach(node => { node.disabled = false; });
+      showImportSource();
+      el("import-submit").textContent = "Import as setlist";
+      busy = false;
+      await refresh().catch(() => {});
+    }
   });
   el("library-refresh").addEventListener("click", () => perform(() => request("/api/library/history/refresh", {})));
   el("open-download-folder").addEventListener("click", async () => {

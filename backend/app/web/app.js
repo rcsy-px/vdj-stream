@@ -40,6 +40,34 @@ function badge(id, text, state = "") { $(id).textContent = text; $(id).className
 function ready(id, state, text = state ? "Ready" : "Missing") {
   $(id).textContent = text; $(id).className = `readiness ${state ? "ok" : "bad"}`;
 }
+function showChromium(tools) {
+  const active = tools.chromiumEnabled, next = tools.chromiumOnNextStart;
+  const button = $("toggle-chromium"), notice = $("chromium-notice");
+  if (active) ready("chromium-ready", tools.chromium);
+  else {
+    $("chromium-ready").textContent = "Disabled";
+    $("chromium-ready").className = "readiness";
+  }
+  button.textContent = active !== next ? "Undo" : next ? "Disable" : "Enable";
+  button.setAttribute("aria-label", `${button.textContent} Chromium ${active !== next ? "change" : "search fallback"}`);
+  button.disabled = stopped || updating;
+  notice.hidden = active === next;
+  notice.textContent = active === next ? "" :
+    `Shut down the backend and run the START launcher to ${next ? "install and enable" : "disable and remove"} Companion’s Chromium fallback.`;
+  button.onclick = async () => {
+    if (stopped || updating || button.disabled) return;
+    if (active && next && !confirm("Disable backup YouTube search and remove Companion’s Chromium files on the next start? Regular yt-dlp and YouTube Music searches will still work.")) return;
+    button.disabled = true;
+    try {
+      showChromium(await api("/api/chromium", {
+        method: "POST", headers: {"X-Shutdown-Token": token, "Content-Type": "application/json"},
+        body: JSON.stringify({enabled: !next})
+      }));
+    } catch (error) {
+      notice.hidden = false; notice.textContent = error.message; button.disabled = stopped;
+    }
+  };
+}
 function uptime() {
   if (!startedAt || stopped) return;
   const seconds = Math.max(0, Math.floor(Date.now() / 1000 - startedAt));
@@ -55,7 +83,7 @@ async function health() {
     ready("backend-ready", true);
     ready("ytdlp-ready", result.tools.ytDlp);
     ready("ffmpeg-ready", result.tools.ffmpeg);
-    ready("chromium-ready", result.tools.chromium);
+    showChromium(result.tools);
     $("connection").textContent = result.ok ? "Backend online · ready for VirtualDJ" : "Backend online · setup incomplete";
     $("connection-led").className = "led online";
   } catch {
@@ -153,7 +181,7 @@ $("run-diagnostics").addEventListener("click", async () => {
   $("run-diagnostics").disabled = true;
   $("run-diagnostics").textContent = "Checking…";
   $("update-ytdlp").disabled = true;
-  $("diagnostic-results").textContent = "Checking the engine, both search providers and audio delivery…";
+  $("diagnostic-results").textContent = "Checking the engine, enabled search providers and audio delivery…";
   try {
     const result = await api("/api/diagnostics", {method: "POST", headers: {"X-Shutdown-Token": token}});
     $("diagnostic-results").replaceChildren();
@@ -194,6 +222,7 @@ $("shutdown").addEventListener("click", async () => {
     $("connection").textContent = "Backend stopped"; $("connection-led").className = "led offline";
     $("log-status").textContent = "DISCONNECTED"; ready("backend-ready", false, "Stopped");
     $("check-updates").disabled = true; $("update-ytdlp").disabled = true;
+    $("toggle-chromium").disabled = true;
     $("run-diagnostics").disabled = true;
   } catch (error) { $("message").textContent = error.message; $("shutdown").disabled = false; }
 });

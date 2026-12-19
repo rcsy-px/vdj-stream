@@ -1,6 +1,6 @@
 # Library, setlists and video
 
-Available in Windows 0.5.0 and macOS 0.5.0 beta 1. The macOS build remains a public beta; real-device VirtualDJ testing is still needed.
+The macOS build remains a public beta. Real-device VirtualDJ testing is still needed.
 
 ## Prepare a Windows test session
 
@@ -59,6 +59,30 @@ The panel can remove entries, delete a custom setlist and export an M3U8 playlis
 The export stores stable Companion track IDs, not expiring YouTube URLs. Reloading
 it requires the Companion plugin/backend; an unsaved track also needs internet.
 Deleting a setlist does not remove downloaded media.
+
+## Import a YouTube playlist
+
+Open **Library & Setlists → Import YouTube playlist** in the control panel.
+
+1. For a **public or unlisted** YouTube or YouTube Music playlist, choose
+   **Playlist link**. Open your playlists on YouTube in your regular browser and
+   paste the full playlist link containing `list=`. Dynamic mixes are unsupported.
+2. For a **private** playlist, export your YouTube playlists with
+   [Google Takeout](https://takeout.google.com/). Extract the archive and select
+   **Google Takeout CSV**. Choose the CSV for one playlist with a **Video ID**
+   column, up to 256 KB. Keep the ZIP and the other files on your computer.
+   The import works offline. Check **Look up titles on YouTube** only if you
+   want Companion to send individual video IDs to YouTube for titles and artists.
+   Unknown titles appear as IDs.
+3. Choose **Audio** or **Video**, optionally enter a name and click
+   **Import as setlist**. Reopen **Online Music → VDJ Companion Source** in
+   VirtualDJ and select the new **Setlist** folder.
+
+Each import creates a separate active setlist with up to 500 entries in playlist
+order. Repeated tracks appear once. Split larger lists before importing.
+Changes on YouTube do not sync automatically. Importing does not download media.
+Companion never needs a Google password or browser cookies. Playback still
+requires videos to be accessible without signing in.
 
 ## Played tracks
 

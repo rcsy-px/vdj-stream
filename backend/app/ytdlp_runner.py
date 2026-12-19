@@ -83,9 +83,9 @@ class YtDlpRunner:
                     self._active -= 1
                 self._condition.notify_all()
 
-    async def run(self, *args: str, timeout: float = 45) -> str:
+    async def run(self, *args: str, timeout: float = 45, log_errors: bool = True) -> str:
         async with self._slot(False, self.queue_timeout):
-            return await self._execute(*args, timeout=timeout)
+            return await self._execute(*args, timeout=timeout, log_errors=log_errors)
 
     @asynccontextmanager
     async def exclusive(self):
@@ -93,7 +93,7 @@ class YtDlpRunner:
         async with self._slot(True, 60):
             yield self._execute
 
-    async def _execute(self, *args: str, timeout: float = 45) -> str:
+    async def _execute(self, *args: str, timeout: float = 45, log_errors: bool = True) -> str:
         if not self.executable.is_file():
             raise RuntimeError("yt-dlp is missing. Run the platform launcher (START.bat or START.command) to install it.")
         process = await asyncio.create_subprocess_exec(
@@ -112,6 +112,7 @@ class YtDlpRunner:
             await process.communicate()
             raise
         if process.returncode:
-            logger.warning("yt-dlp failed: %s", stderr.decode(errors="replace")[-1500:])
+            if log_errors:
+                logger.warning("yt-dlp failed: %s", stderr.decode(errors="replace")[-1500:])
             raise RuntimeError("yt-dlp failed. Check Live logs for details and try updating the engine.")
         return stdout.decode("utf-8", errors="replace").strip()

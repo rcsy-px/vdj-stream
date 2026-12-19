@@ -14,9 +14,14 @@ their official GitHub releases and the essentials FFmpeg build from gyan.dev.
 Existing tools are left in place. The control panel checks the installed yt-dlp
 version and the latest stable release; updates are installed only when you click
 **Update yt-dlp**. The setup also creates `.venv`, syncs Python
-dependencies, installs Chromium locally, starts the backend in the background,
+dependencies, installs Chromium locally unless disabled, starts the backend in the background,
 and opens the local control panel. Use `START-DEBUG.bat` for a visible backend
 console or `STOP.bat` as a fallback shutdown method.
+
+Run `.\START.bat --no-chromium` to skip the optional browser download and
+remove Companion's installed Chromium builds. This keeps the Python Playwright
+package and your system browser in place. Restore the fallback with
+`.\START.bat --with-chromium`. Stop Companion before changing modes.
 
 Scripts modify PATH and environment variables for their own process only. They
 do not require administrator rights or permanently alter the system PATH.

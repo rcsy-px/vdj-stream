@@ -54,8 +54,9 @@ class Diagnostics:
 
             await step("YouTube engine", version)
             video_id = await step("YouTube search", lambda: search(self.search))
-            fallback_id = await step("Chromium fallback", lambda: search(self.browser))
-            video_id = video_id or fallback_id
+            if self.browser is not None:
+                fallback_id = await step("Chromium fallback", lambda: search(self.browser))
+                video_id = video_id or fallback_id
 
             async def resolve():
                 stream = await self.resolver.resolve(video_id, force=True)
@@ -81,5 +82,5 @@ class Diagnostics:
                 else:
                     checks.append({"name": "Audio delivery", "ok": False, "message": "Skipped: audio resolution failed."})
             else:
-                checks.append({"name": "Audio resolution", "ok": False, "message": "Skipped: neither search provider returned a track."})
+                checks.append({"name": "Audio resolution", "ok": False, "message": "Skipped: search returned no tracks."})
             return {"ok": all(check["ok"] for check in checks), "checks": checks}

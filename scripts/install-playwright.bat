@@ -13,5 +13,5 @@ if not exist "tools\uv\uv.exe" (
 uv python install 3.12 || exit /b 1
 uv venv || exit /b 1
 uv sync || exit /b 1
-uv run python -m playwright install chromium || exit /b 1
+uv run python -m backend.app.browser_tools --with-chromium || exit /b 1
 echo Playwright Chromium installed under tools\playwright-browsers.

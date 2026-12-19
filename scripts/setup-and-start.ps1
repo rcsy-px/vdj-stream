@@ -1,5 +1,7 @@
 param(
-    [switch]$SetupOnly
+    [switch]$SetupOnly,
+    [ValidateSet('Default', 'Disable', 'Enable')]
+    [string]$ChromiumMode = 'Default'
 )
 
 $ErrorActionPreference = "Stop"
@@ -30,6 +32,15 @@ function Get-VirtualDjHome {
 
 Set-Location $Root
 
+# A second START must not remove browser files from a running backend.
+if (Get-NetTCPConnection -LocalPort 8765 -State Listen -ErrorAction SilentlyContinue) {
+    if ($SetupOnly -or $ChromiumMode -ne 'Default') {
+        throw "Stop Companion before changing setup options."
+    }
+    & (Join-Path $PSScriptRoot "start-backend.ps1")
+    exit $LASTEXITCODE
+}
+
 Write-Step "Checking portable tools"
 & (Join-Path $PSScriptRoot "bootstrap-tools.ps1")
 
@@ -48,9 +59,12 @@ if (-not (Test-Path $VenvPython)) {
 & $Uv sync --locked
 if ($LASTEXITCODE -ne 0) { throw "Python dependency sync failed." }
 
-Write-Step "Checking the exact Playwright Chromium revision"
-& $VenvPython -m playwright install chromium
-if ($LASTEXITCODE -ne 0) { throw "Playwright Chromium installation failed." }
+Write-Step "Checking optional Chromium search fallback"
+$browserArgs = @()
+if ($ChromiumMode -eq 'Disable') { $browserArgs += '--no-chromium' }
+if ($ChromiumMode -eq 'Enable') { $browserArgs += '--with-chromium' }
+& $VenvPython -m backend.app.browser_tools @browserArgs
+if ($LASTEXITCODE -ne 0) { throw "Chromium setup failed. Run START.bat --no-chromium to skip the fallback." }
 
 $virtualDjHome = Get-VirtualDjHome
 $installedPlugin = Join-Path $virtualDjHome "Plugins64\OnlineSources\$PluginFileName"

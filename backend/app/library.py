@@ -17,6 +17,7 @@ import weakref
 import xml.etree.ElementTree as ET
 from urllib.parse import unquote
 from .local_playlist import LocalDownloadPlaylist
+from .search.base import youtube_thumbnail_url
 
 log = logging.getLogger(__name__)
 ID = re.compile(r'^[A-Za-z0-9_-]{11}$')
@@ -62,6 +63,7 @@ class Library:
         self.root, self.runner, self.ffmpeg = Path(root), runner, Path(ffmpeg)
         self.history_home = history_home
         self.tasks = {}
+        self.playlist_import = asyncio.Lock()
         self.semaphore = asyncio.Semaphore(1)
         self.media_locks = weakref.WeakValueDictionary()
         self.poller = None
@@ -126,15 +128,34 @@ class Library:
         with self.db() as db:
             return db.execute("SELECT value FROM config WHERE key='active'").fetchone()[0]
 
-    def create_list(self, name):
+    def create_list(self, name, *, tracks=(), video=False):
         name = clean(name).strip()
         if not name or len(name) > 80:
             raise ValueError('Setlist name must contain 1–80 characters.')
         key = uuid.uuid4().hex
         with self.db() as db:
+            db.execute('BEGIN IMMEDIATE')
             if db.execute('SELECT COUNT(*) FROM lists').fetchone()[0] >= 100:
                 raise ValueError('Maximum 100 setlists.')
+            if tracks:
+                # Import a new snapshot without replacing any previous setlist.
+                names = {row[0].casefold() for row in db.execute('SELECT name FROM lists')}
+                original, number = name, 1
+                while name.casefold() in names:
+                    number += 1
+                    suffix = f' ({number})'
+                    name = original[:80 - len(suffix)] + suffix
             db.execute('INSERT INTO lists VALUES (?,?)', (key, name))
+            for position, item in enumerate(tracks):
+                if not ID.fullmatch(item.id):
+                    raise ValueError('Invalid video ID in playlist.')
+                if item.title:
+                    db.execute('''INSERT INTO tracks VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
+                        title=excluded.title, artist=excluded.artist, duration=excluded.duration, cover=excluded.cover
+                        WHERE tracks.title='' OR tracks.title=tracks.id''',
+                        (item.id, item.title, item.artist, item.duration, youtube_thumbnail_url(item.id)))
+                db.execute('INSERT INTO entries VALUES (?,?,?)',
+                           (key, ('video:' if video else '') + item.id, position))
             db.execute("UPDATE config SET value=? WHERE key='active'", (key,))
         return key
 

@@ -87,7 +87,7 @@ asyncio.run(check())
                 try:
                     with urllib.request.urlopen("http://127.0.0.1:8765/api/health", timeout=1) as response:
                         health = json.load(response)
-                    assert health['ok'], health
+                    assert health['ok'] and health['tools']['chromiumEnabled'], health
                     with urllib.request.urlopen('http://127.0.0.1:8765/api/library', timeout=2) as response:
                         library = json.load(response)
                     assert library['localPlaylist']['ready'] and library['localPlaylist']['tracks'] == 2
@@ -159,6 +159,12 @@ runpy.run_path('scripts/macos/runtime.py', run_name='__main__')
             else:
                 raise TimeoutError('Update test backend did not start')
             token = re.search(r'<meta name="control-token" content="([^"]+)"', html)[1]
+            # Stage opt-out from the real panel API. The update must honor it after stopping.
+            with urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8765/api/chromium',
+                    data=b'{"enabled":false}', headers={'Content-Type': 'application/json',
+                    'X-Shutdown-Token': token}), timeout=10) as response:
+                tools = json.load(response)
+                assert tools['chromiumEnabled'] and not tools['chromiumOnNextStart']
             with urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8765/api/update/install',
                     method='POST', headers={'X-Shutdown-Token': token}), timeout=180) as response:
                 job = json.load(response)
@@ -171,6 +177,8 @@ runpy.run_path('scripts/macos/runtime.py', run_name='__main__')
                     if health.get('appUpdateResult', {}).get('id') == job['id']:
                         assert health['appUpdateResult']['ok'], health
                         assert health['version'] == next_version and health['ok'], health
+                        assert not health['tools']['chromiumEnabled']
+                        assert not any((app / 'tools/playwright-browsers').glob('chromium*'))
                         with urllib.request.urlopen('http://127.0.0.1:8765/api/library', timeout=2) as response:
                             library = json.load(response)
                         assert library['localPlaylist']['ready'] and library['localPlaylist']['tracks'] == 2

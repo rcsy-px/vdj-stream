@@ -6,6 +6,9 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel, Field
 from .library import track_parts, clean
+from .playlist_import import from_csv, from_link
+from .takeout import MAX_CSV_BYTES
+from .ytdlp_runner import YtDlpBusyError
 
 
 class ListName(BaseModel):
@@ -22,6 +25,14 @@ class FilenameSettings(BaseModel):
 
 class SearchSettings(BaseModel):
     source: Literal['youtube', 'music_songs', 'music_videos']
+
+
+class PlaylistImport(BaseModel):
+    mode: Literal['audio', 'video'] = 'audio'
+    name: str = Field(default='', max_length=80)
+    link: str = Field(default='', max_length=2048)
+    csv: str = Field(default='', max_length=MAX_CSV_BYTES)
+    lookup: bool = Field(default=False, strict=True)
 
 
 def routes(library, token, app_busy=lambda: False):
@@ -96,6 +107,32 @@ def routes(library, token, app_busy=lambda: False):
             return {'id': library.create_list(body.name)}
         except ValueError as exc:
             raise HTTPException(400, str(exc))
+
+    @router.post('/api/library/setlists/import')
+    async def import_playlist(request: Request, body: PlaylistImport):
+        authorize(request)
+        if bool(body.link) == bool(body.csv):
+            raise HTTPException(400, 'Provide one playlist link or one Takeout CSV.')
+        if library.playlist_import.locked():
+            raise HTTPException(409, 'Wait for the current playlist import to finish.')
+        async with library.playlist_import:
+            try:
+                if body.link:
+                    name, tracks, skipped = await from_link(library.runner, body.link)
+                else:
+                    name = 'Takeout playlist'
+                    tracks, skipped = await from_csv(body.csv, body.lookup)
+                key = library.create_list(body.name.strip() or name, tracks=tracks, video=body.mode == 'video')
+            except ValueError as exc:
+                raise HTTPException(400, str(exc)) from exc
+            except YtDlpBusyError as exc:
+                raise HTTPException(503, str(exc)) from exc
+            except RuntimeError as exc:
+                raise HTTPException(502, str(exc)) from exc
+            result = {'id': key, 'imported': len(tracks), 'skipped': skipped}
+            if body.csv and body.lookup:
+                result['unresolved'] = sum(not item.title for item in tracks)
+            return result
 
     @router.post('/api/library/setlists/{key}/activate')
     async def activate(key: str, request: Request):

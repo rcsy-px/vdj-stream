@@ -1,9 +1,14 @@
+from __future__ import annotations
+
 import logging
 import asyncio
 from pathlib import Path
 from urllib.parse import quote_plus
 
-from playwright.async_api import Browser, Playwright, async_playwright
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from playwright.async_api import Browser, Playwright
 
 from ..models import TrackSearchResult
 from ..browser_tools import chromium_executable
@@ -78,6 +83,8 @@ class ChromiumYouTubeSearchProvider(SearchProvider):
             return await self._start_browser()
 
     async def _start_browser(self) -> Browser:
+        from playwright.async_api import async_playwright
+
         if self._browser and self._browser.is_connected():
             return self._browser
         executable = chromium_executable(self.browser_root) if self.browser_root else None

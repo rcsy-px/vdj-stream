@@ -843,6 +843,13 @@ pre {
 .library-toolbar,.library-actions { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin:10px 0; }
 .library-toolbar input,.library-toolbar select { background:#16191b; color:#e5e5e5; padding:9px; border:1px solid #666; min-width:0; max-width:100%; }
 .library-toolbar input { flex:1; }
+.playlist-import { margin:14px 0; padding:12px; background:#191d20; border:1px solid #555; }
+.playlist-import summary { padding:0; color:var(--amber); font-size:14px; }
+.playlist-import .lookup-option { display:flex; align-items:center; gap:7px; color:#e5e5e5; font-size:13px; }
+.playlist-import .hint:last-child { margin-bottom:0; }
+.playlist-import .library-toolbar input { flex-basis:185px; }
+.playlist-import input[type=file]::file-selector-button { margin-right:10px; }
+#library-message { overflow-wrap:anywhere; }
 .library-list { max-height:360px; overflow:auto; }
 .library-row { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #555; }
 .library-row>div { min-width:0; overflow-wrap:anywhere; }

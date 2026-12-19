@@ -6,7 +6,7 @@ VirtualDJ native browser
   -> FastAPI Online Source API
   -> SQLite query cache
   -> yt-dlp metadata search
-       fallback: Chromium YouTube search
+       optional fallback: Chromium YouTube search
 
 VirtualDJ deck load
   -> Online Source GetStreamUrl
@@ -42,8 +42,11 @@ An empty successful search remains HTTP 200. Audio extensions and upstream Range
 responses are preserved; upstream clients close on failure and disconnection.
 
 Resolved URLs use a bounded 256-entry cache. Per-track locks deduplicate concurrent
-resolution and are removed when no caller needs them. Chromium must match the
-revision specified by the installed Playwright package.
+resolution and are removed when no caller needs them. When enabled, Chromium
+must match the revision specified by the installed Playwright package.
+The launcher and updater honor the installation-local `data/chromium-disabled`
+marker. Changes take effect on restart so the active search provider remains
+available until shutdown.
 
-The local, token-protected diagnostics endpoint tests both search providers,
+The local, token-protected diagnostics endpoint tests enabled YouTube search providers,
 resolves a sample track, and requests a small audio range without playing it.

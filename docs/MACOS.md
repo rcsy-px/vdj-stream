@@ -45,6 +45,26 @@ installation. The launcher downloads the required tools into its own folder.
 6. Open VirtualDJ, select **Online Music / Online Sources → VDJ Companion Source**,
    search for a track, and drag a result onto a deck.
 
+### Save space without Chromium
+
+To skip downloading the optional YouTube search fallback, run
+`./START.command --no-chromium` from Terminal in the extracted folder.
+For an existing installation, click **Disable** next to **Chromium** in the
+control panel, choose **Shutdown backend**, then run **START.command**.
+The launcher removes Companion’s Chromium builds and remembers the choice
+through updates. Regular yt-dlp and YouTube Music searches still work, but
+there is no browser backup if yt-dlp search fails. To restore it, click
+**Enable** and restart with the launcher or run `./START.command --with-chromium`
+while Companion is stopped.
+
+### Bring in a YouTube playlist
+
+In **Library & Setlists → Import YouTube playlist**, paste a public or unlisted
+playlist link, or choose an individual Google Takeout playlist CSV. Select
+**Audio** or **Video** and click **Import as setlist**. Reopen **VDJ Companion
+Source** in VirtualDJ to find the new setlist. See the [playlist guide](LIBRARY-PREVIEW.md#import-a-youtube-playlist)
+for private playlists and optional title lookup.
+
 ### If macOS blocks opening a file
 
 This beta is ad-hoc signed, **not Apple Developer ID signed or notarized**.

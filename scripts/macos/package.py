@@ -29,7 +29,12 @@ for path in bundle.rglob("*"):
         entries["plugin/online-source/prebuilt/macos/VDJ Companion Source.bundle/" + path.relative_to(bundle).as_posix()] = path
 with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
     for name, path in sorted(entries.items()):
-        output.write(path, f"{prefix}/{name}")
+        if name == "README.md":
+            # The same guide is also packaged one level deeper in docs/.
+            output.writestr(f"{prefix}/{name}", path.read_text(encoding="utf-8").replace(
+                "](LIBRARY-PREVIEW.md", "](docs/LIBRARY-PREVIEW.md"))
+        else:
+            output.write(path, f"{prefix}/{name}")
 with zipfile.ZipFile(archive) as output:
     assert output.testzip() is None
     for entry in output.infolist():

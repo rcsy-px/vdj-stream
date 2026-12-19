@@ -10,12 +10,12 @@ import httpx
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Body, FastAPI, HTTPException, Query, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, StreamingResponse, Response
 
-from .config import get_settings
-from .browser_tools import chromium_executable
+from .config import PROJECT_ROOT, get_settings
+from .browser_tools import chromium_enabled, chromium_executable, set_chromium_enabled
 from .ytdlp_runner import YtDlpRunner, YtDlpBusyError
 from .diagnostics import Diagnostics
 from .db.database import QueryCache
@@ -45,6 +45,7 @@ started_at = int(time.time())
 shutdown_token = secrets.token_urlsafe(24)
 
 cache = QueryCache(settings.database_path, Path(__file__).parent / "db" / "schema.sql")
+chromium_active = chromium_enabled(PROJECT_ROOT)
 browser_search = ChromiumYouTubeSearchProvider(
     headless=settings.headless, timeout_seconds=settings.search_timeout_seconds,
     browser_root=settings.playwright_browsers_path
@@ -68,7 +69,7 @@ update_checker = (MacReleaseChecker if sys.platform == 'darwin' else GitHubRelea
 )
 app_updates = (WindowsAppUpdates if sys.platform == 'win32' else MacAppUpdates)(Path(__file__).resolve().parents[2], update_checker)
 ytdlp_updates = YtDlpUpdates(settings.ytdlp_exe, runner=ytdlp_runner)
-diagnostics = Diagnostics(ytdlp_search, browser_search, resolver, ytdlp_updates)
+diagnostics = Diagnostics(ytdlp_search, browser_search if chromium_active else None, resolver, ytdlp_updates)
 library = Library(settings.data_dir / 'library', ytdlp_runner, settings.ffmpeg_bin)
 library.initialize()
 
@@ -100,15 +101,17 @@ def _search_cache_key(query: str, source: str = 'youtube') -> str:
 
 
 def _health_payload() -> dict:
-    chromium_installed = chromium_executable(settings.playwright_browsers_path) is not None
+    chromium_installed = chromium_active and chromium_executable(settings.playwright_browsers_path) is not None
     tools = {
         "ytDlp": settings.ytdlp_exe.exists(),
         "ffmpeg": (settings.ffmpeg_bin / ("ffmpeg.exe" if os.name == "nt" else "ffmpeg")).exists(),
         "chromium": chromium_installed,
+        "chromiumEnabled": chromium_active,
+        "chromiumOnNextStart": chromium_enabled(PROJECT_ROOT),
         "playwrightBrowsersPath": str(settings.playwright_browsers_path),
     }
     result = {
-        "ok": tools["ytDlp"] and tools["ffmpeg"] and tools["chromium"],
+        "ok": tools["ytDlp"] and tools["ffmpeg"] and (not chromium_active or chromium_installed),
         "service": settings.service_name,
         "version": settings.version,
         "startedAt": started_at,
@@ -146,6 +149,19 @@ async def health() -> dict:
     return _health_payload()
 
 
+@app.post("/api/chromium", include_in_schema=False)
+async def configure_chromium(request: Request, enabled: bool = Body(embed=True, strict=True)) -> dict:
+    if not _is_loopback(request) or request.headers.get("x-shutdown-token") != shutdown_token:
+        raise HTTPException(403, "Use the local control panel to configure Chromium.")
+    if app_updates.in_progress:
+        raise HTTPException(409, "An application update is running.")
+    try:
+        set_chromium_enabled(PROJECT_ROOT, enabled)
+    except OSError as exc:
+        raise HTTPException(500, "Could not save your Chromium preference. Check folder permissions.") from exc
+    return _health_payload()["tools"]
+
+
 @app.get("/api/update", include_in_schema=False)
 async def update_status(response: Response, refresh: bool = False) -> dict:
     response.headers["Cache-Control"] = "no-store"
@@ -160,8 +176,8 @@ async def install_app_update(request: Request):
         raise HTTPException(403, 'Updates are only available from the local control panel')
     if not app_updates.supported:
         raise HTTPException(409, 'Start Companion with its START launcher to install updates.')
-    if diagnostics.running or ytdlp_updates._update_lock.locked() or library.tasks:
-        raise HTTPException(409, 'Wait for diagnostics or the yt-dlp update to finish.')
+    if diagnostics.running or ytdlp_updates._update_lock.locked() or library.tasks or library.playlist_import.locked():
+        raise HTTPException(409, 'Wait for diagnostics, imports, downloads or the yt-dlp update to finish.')
     try:
         result = await app_updates.prepare()
     except RuntimeError as exc:
@@ -266,7 +282,10 @@ async def _search(q: str, limit: int) -> SearchResponse:
         )
     errors: list[str] = []
     completed = False
-    providers = (ytdlp_search, browser_search) if source == 'youtube' else (music_search[source],)
+    if source == 'youtube':
+        providers = (ytdlp_search, browser_search) if chromium_active else (ytdlp_search,)
+    else:
+        providers = (music_search[source],)
     for provider in providers:
         try:
             results = await asyncio.wait_for(provider.search(q, limit), settings.search_timeout_seconds)

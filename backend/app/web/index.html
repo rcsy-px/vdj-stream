@@ -27,8 +27,9 @@
       <div class="component"><span class="component-icon">▤</span><span>Backend</span><span class="component-note">Local service</span><strong id="backend-ready" class="readiness">Checking</strong></div>
       <div class="component"><span class="component-icon">↧</span><span>yt-dlp</span><span class="component-note" id="tool-version">Reading version…</span><strong id="ytdlp-ready" class="readiness">Checking</strong></div>
       <div class="component"><span class="component-icon">▥</span><span>FFmpeg</span><span class="component-note">Audio toolkit</span><strong id="ffmpeg-ready" class="readiness">Checking</strong></div>
-      <div class="component"><span class="component-icon">◎</span><span>Chromium</span><span class="component-note">Search fallback</span><strong id="chromium-ready" class="readiness">Checking</strong></div>
+      <div class="component"><span class="component-icon">◎</span><span>Chromium <button id="toggle-chromium" type="button" class="compact" disabled>Configure</button></span><span class="component-note">Optional search fallback</span><strong id="chromium-ready" class="readiness">Checking</strong></div>
     </div>
+    <p id="chromium-notice" class="hint" role="status" hidden></p>
   </section>
 
   <section class="module updates" aria-labelledby="updates-title">
@@ -57,6 +58,32 @@
     <p class="hint" id="playback-hint">Applies to new searches and Last search in VirtualDJ. Reopen Last search after changing this. Video downloads automatically when loaded onto a deck and is kept for reuse. First load can take longer; if still downloading, retry when ready. Saved audio, setlists and history keep their existing type.</p>
     <div class="library-toolbar"><label for="active-setlist">Active setlist</label><select id="active-setlist"></select><a id="export-setlist" class="button">Export playlist</a><button id="delete-setlist" type="button">Delete setlist</button></div>
     <form id="new-setlist" class="library-toolbar"><input id="setlist-name" maxlength="80" required placeholder="New setlist name" aria-label="New setlist name"><button type="submit">Create setlist</button></form>
+    <details class="playlist-import">
+      <summary>Import YouTube playlist</summary>
+      <form id="playlist-import">
+        <div class="library-toolbar">
+          <label for="import-source">Import from</label>
+          <select id="import-source"><option value="link">Playlist link</option><option value="csv">Google Takeout CSV</option></select>
+          <label for="import-mode">Load as</label>
+          <select id="import-mode"><option value="audio">Audio</option><option value="video">Video (up to 720p)</option></select>
+        </div>
+        <div id="import-link-fields">
+          <p class="hint"><a href="https://www.youtube.com/feed/playlists" target="_blank" rel="noopener noreferrer">Open my playlists on YouTube ↗</a> and paste a public or unlisted YouTube or YouTube Music playlist link below. For a private playlist, choose Google Takeout CSV above.</p>
+          <div class="library-toolbar"><input id="import-link" type="url" required maxlength="2048" placeholder="https://www.youtube.com/playlist?list=…" aria-label="YouTube playlist link" autocomplete="off"></div>
+        </div>
+        <div id="import-csv-fields" hidden>
+          <p class="hint">Export YouTube playlists from <a href="https://takeout.google.com/" target="_blank" rel="noopener noreferrer">Google Takeout</a>. Extract the ZIP and choose one playlist CSV (up to 256 KB). Only videos you can play without signing in will work.</p>
+          <div class="library-toolbar"><input type="file" id="import-csv" accept=".csv,text/csv" aria-label="Takeout playlist CSV" disabled></div>
+          <label class="lookup-option"><input id="import-lookup" type="checkbox"> Look up titles on YouTube by sending individual video IDs</label>
+          <p class="hint">Otherwise the import stays offline and unknown titles appear as video IDs.</p>
+        </div>
+        <div class="library-toolbar">
+          <input id="import-name" maxlength="80" aria-label="Imported setlist name" placeholder="Setlist name (optional)">
+          <button type="submit" class="gold" id="import-submit">Import as setlist</button>
+        </div>
+        <p class="hint">Creates a new active setlist with up to 500 tracks. No automatic sync or media download.</p>
+      </form>
+    </details>
     <p id="library-message" role="status" aria-live="polite"></p>
     <details open><summary>Active setlist</summary><div id="setlist-tracks" class="library-list"></div></details>
     <div class="library-storage-panel">
@@ -77,7 +104,7 @@
   </section>
   <section class="module diagnostics-module" aria-labelledby="diagnostics-title">
     <div class="section-heading"><h2 id="diagnostics-title">DIAGNOSTICS</h2><span class="groove"></span><button id="run-diagnostics" class="compact" type="button">Run checks</button></div>
-    <p class="hint">Test YouTube search, Chromium fallback and a small audio sample. This can take up to three minutes.</p>
+    <p class="hint">Test YouTube search, the Chromium fallback if enabled, and a small audio sample. This can take up to three minutes.</p>
     <div id="diagnostic-results" role="status" aria-live="polite"></div>
   </section>
   <section class="module logs-module">

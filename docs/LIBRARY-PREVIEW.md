@@ -10,7 +10,7 @@ The macOS build remains a public beta. Real-device VirtualDJ testing is still ne
    `Plugins64/OnlineSources` folder before installing this version.
 3. Extract the release ZIP to a **new permanent folder**, then run its
    `START.bat`. The launcher installs the source plugin.
-4. Confirm the panel shows **0.5.0**, then open VirtualDJ.
+4. Confirm the panel shows **0.6.0**, then open VirtualDJ.
 
 The new installation uses its own data folder. Do not run two Companion backends on port
 8765 at once. To roll back, quit VirtualDJ, stop the new backend, restore the

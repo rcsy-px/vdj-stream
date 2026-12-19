@@ -4,7 +4,7 @@
 
 <h1 align="center">VDJ Companion</h1>
 
-> **New in 0.5.0:** a local playlist for your downloads lets VirtualDJ prepare and save stems for later use. Open it from **Library & Setlists → Downloads → Open playlist folder**.
+> **New in 0.6.0** · Import YouTube playlists as VirtualDJ setlists and [skip Chromium to save disk space](#save-space-without-chromium).
 > [Library guide](docs/LIBRARY-PREVIEW.md) · [macOS public beta](docs/MACOS.md)
 
 <p align="center">

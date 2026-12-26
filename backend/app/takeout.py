@@ -35,9 +35,12 @@ def parse_takeout(text: str) -> tuple[list[str], int]:
     count = 0
     try:
         # Older exports include a playlist metadata header and a quoted data row.
-        for _ in range(3):
-            row = next(rows, None)
-            if row and _is_video_header(row[0]):
+        for index in range(3):
+            row = next(rows, [])
+            # In legacy exports the second row holds user-entered playlist metadata.
+            columns = row[:1] if index == 1 else row
+            column = next((i for i, cell in enumerate(columns) if _is_video_header(cell)), None)
+            if column is not None:
                 break
         else:
             raise ValueError('Choose an individual Takeout playlist CSV with a Video ID column.')
@@ -45,7 +48,7 @@ def parse_takeout(text: str) -> tuple[list[str], int]:
         for count, row in enumerate(rows, 1):
             if count > MAX_TRACKS:
                 raise ValueError('Split the playlist into CSV files of up to 500 tracks each.')
-            video_id = row[0].strip()
+            video_id = row[column].strip() if column < len(row) else ''
             if _VIDEO_ID.fullmatch(video_id):
                 ids[video_id] = None
     except csv.Error as exc:

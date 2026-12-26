@@ -40,6 +40,8 @@ async def check(app, ffmpeg):
             shutil.copyfile(fixtures / f'sample.{extension}', target)
 
         library.run_download = download
+        library.add('video:' + track)
+        library.add(track)
         for key in (track, 'video:' + track):
             library.enqueue(key)
             await library.tasks[key]
@@ -50,6 +52,11 @@ async def check(app, ffmpeg):
         assert '<title>Árvíz & rhythm ‹Live›</title>' in text
         entries = [line for line in text.splitlines() if line and not line.startswith('#')]
         assert len(entries) == 2 and all(line.startswith('../media/') for line in entries)
+        local_setlist = library.state()['localSetlist']
+        assert local_setlist['ready'] and local_setlist['tracks'] == local_setlist['total'] == 2
+        ordered = (playlist.parent / local_setlist['filename']).read_text(encoding='utf-8')
+        assert [line for line in ordered.splitlines() if line and not line.startswith('#')] == [
+            '../media/' + library.media(key).name for key in ('video:' + track, track)]
         for entry in entries:
             media = (playlist.parent / entry).resolve()
             subprocess.run([str(ffmpeg), '-v', 'error', '-xerror', '-i', str(media), '-f', 'null', '-'],
@@ -63,8 +70,10 @@ async def check(app, ffmpeg):
         media = copy.media(track)
         stems = media.with_name(media.name + '.vdjstems')
         stems.write_bytes(b'User-managed stem preservation fixture')
+        assert [item['track'] for item in copy.state()['downloads'] if item['stemsFile']] == [track]
         await copy.delete(track)
         assert stems.is_file() and copy.state()['localPlaylist']['tracks'] == 1
+        assert copy.state()['localSetlist']['tracks'] == 1
     print('Local playlist: real AAC/H264 validation and decoding, Unicode metadata, relative paths, relocation and stem preservation passed.')
 
 

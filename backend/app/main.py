@@ -90,7 +90,7 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="VirtualDJ YouTube Companion", version=settings.version, lifespan=lifespan)
 app.include_router(library_routes(library, shutdown_token, lambda: app_updates.in_progress))
-LOGO_PATH = settings.data_dir.parent / "docs" / "assets" / "companion-bot.png"
+LOGO_PATH = PROJECT_ROOT / "docs" / "assets" / "companion-bot.png"
 WEB_ROOT = Path(__file__).parent / "web"
 app.mount("/static", StaticFiles(directory=WEB_ROOT), name="static")
 SEARCH_CACHE_NAMESPACE = "v2-ytdlp-primary"

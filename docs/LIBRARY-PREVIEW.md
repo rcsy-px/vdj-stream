@@ -2,22 +2,18 @@
 
 The macOS build remains a public beta. Real-device VirtualDJ testing is still needed.
 
-## Prepare a Windows test session
+## Open your library
 
-1. Quit VirtualDJ and stop the previously installed Companion backend.
-2. Keep the stable Companion folder. Back up the existing
-   `VDJ Companion Source.dll` from your VirtualDJ home's
-   `Plugins64/OnlineSources` folder before installing this version.
-3. Extract the release ZIP to a **new permanent folder**, then run its
-   `START.bat`. The launcher installs the source plugin.
-4. Confirm the panel shows **0.6.0**, then open VirtualDJ.
+Start the copy of Companion that holds your downloads and setlists. Use
+`START.bat` on Windows or [`START.command` on macOS](MACOS.md#download-and-start-companion).
+Open **Library & Setlists** at [127.0.0.1:8765](http://127.0.0.1:8765/).
+Only one backend can use this port at a time.
 
-The new installation uses its own data folder. Do not run two Companion backends on port
-8765 at once. To roll back, quit VirtualDJ, stop the new backend, restore the
-backed-up DLL and start the stable Companion again. Your existing VirtualDJ
-database and History are not modified by the history importer.
+An in-app update keeps your library. If moving to a fresh installation,
+stop Companion and copy the whole `data/library` folder into the new
+installation's `data` folder before first launch.
 
-## Returning to search results
+## Search source and Last search
 
 In **Library & Setlists → Search source**, choose:
 
@@ -31,8 +27,8 @@ search results stay available until the next successful search. Cached results
 are kept separate by source; a Music error does not silently switch to YouTube.
 Retry or select YouTube if Music is unavailable.
 
-**Search source** and **Load search results as** are independent: either source
-can load audio or prepare video. Songs may only have a still cover; choose Videos
+**Search source** and **Load search results as** are independent. Any source
+can load audio or prepare video. Songs may only have a still cover. Choose Videos
 when looking for music videos. Search access does not guarantee that every
 result is available for playback in your region.
 
@@ -48,7 +44,7 @@ on VirtualDJ. The search box text itself is controlled by VirtualDJ.
 
 In the control panel's **Library & Setlists** section, create a named setlist or
 select an existing one. This becomes the active destination for VirtualDJ's
-**Add to active Companion setlist** context-menu action.
+**Companion: Add to active setlist** context-menu action.
 
 Search inside **VDJ Companion Source**, right-click a result and add it. The
 source's subfolders include **Setlist: …** folders containing your saved tracks.
@@ -78,8 +74,10 @@ Open **Library & Setlists → Import YouTube playlist** in the control panel.
    **Import as setlist**. Reopen **Online Music → VDJ Companion Source** in
    VirtualDJ and select the new **Setlist** folder.
 
-Each import creates a separate active setlist with up to 500 entries in playlist
-order. Repeated tracks appear once. Split larger lists before importing.
+Each import creates a separate active setlist in playlist order. Split lists
+larger than 500 entries before importing. The limit applies before skipping
+duplicates or invalid rows. The library holds up to 100 setlists including
+the default one.
 Changes on YouTube do not sync automatically. Importing does not download media.
 Companion never needs a Google password or browser cookies. Playback still
 requires videos to be accessible without signing in.
@@ -99,7 +97,7 @@ Set `VDJ_HOME` when using a custom VirtualDJ home that cannot be detected.
 
 ## Offline audio
 
-Right-click a result and choose **Download audio for offline use**. The panel
+Right-click a result and choose **Companion: Download audio for offline use**. The panel
 shows `queued`, `downloading`, `ready` or the failure reason. Completed files
 appear in **Downloaded audio**. The original search/history/setlist entry will
 also use the saved audio when available.
@@ -109,15 +107,17 @@ require YouTube. Files are kept in `data/library/media`; the library index and
 setlists live in `data/library/library.sqlite3`. Keep this folder when backing up
 your library. Runtime logs are under `data/logs`.
 
-One download runs at a time, with up to 20 queued and no library or per-file size
-limit. The panel shows saved download size and free disk space; **Open download
+One download runs at a time, with up to 20 active and waiting jobs combined.
+There is no library or per-file size limit. The panel shows saved download
+size and free disk space. **Open download
 folder** opens the media folder in Explorer or Finder. At least 2 GB of free disk
 space is required. Downloads stop if free space drops below that reserve; free up
-space and retry. The panel supports cancel, retry and remove. Unload
-a track from VirtualDJ before removing its saved file. Interrupted downloads are
+space and retry. The panel supports cancel, retry and remove. Cancel the audio
+or video row separately when both formats are queued. Unload a track from
+VirtualDJ before removing its saved file. Interrupted downloads are
 marked for retry on restart; partial files are never offered as ready media.
 
-## Saved files and filenames (0.4.0)
+## Saved files and filenames
 
 Under **Library & Setlists → Downloads → Save new files using**, choose
 **Video ID** (the existing default) or **Track title + ID**. The latter creates
@@ -138,34 +138,48 @@ Companion's local server. This alone does not mean YouTube is being downloaded a
 
 ## Local downloads and saved stems
 
-Companion maintains `data/library/playlists/Companion Downloads.m3u8` with local
-file references to completed audio and video downloads. It refreshes after
-downloads, recovery, removal and startup, and checks for external file changes
-every 30 seconds while Companion runs. Missing, empty and unfinished files are
-excluded. **Refresh playlist** retries immediately if the file is temporarily busy.
+To reuse stems across sessions, **load the same local file each time**.
+VirtualDJ treats search results, online source folders and exported online
+setlists as separate entries, even if Companion has downloaded the track.
 
-1. In **Library & Setlists → Downloads**, click **Open playlist folder**.
-2. Browse to `Companion Downloads.m3u8` in VirtualDJ and load songs from that
-   playlist. Reopen the playlist after its contents change.
-3. Right-click a track and choose **Save prepared stems** (called **Prepare saved
-   stems** in some versions), or enable **stemsSavedStems → Automatic**
-   to save stems after VirtualDJ separates them. See the
-   [VirtualDJ stems guide](https://virtualdj.com/manuals/virtualdj/interface/stems2.html).
-4. On subsequent plays, use the same local playlist entries.
+1. Download the audio or video version you want. For an imported setlist,
+   match the version you chose at import. Wait for the download to show as ready.
+2. In **Library & Setlists → Downloads → Saved stems**, check the saving mode.
+   If it shows **Manual**, close VirtualDJ, click **Enable automatic saving**
+   and confirm. If the button is unavailable, choose **stemsSavedStems → Automatic**
+   in VirtualDJ Options. **Check settings** reads the last saved settings on disk.
+3. Click **Open playlist folder**. In VirtualDJ, browse to one of the local
+   playlists below, load a track and let VirtualDJ finish separating it.
+4. Next time, load that track from either local playlist. Reopen the playlist
+   in VirtualDJ after your downloads or active setlist change.
 
-VirtualDJ performs the separation and manages its saved stems. Companion does not
-generate stem files, change VirtualDJ settings, or claim that online search
-entries reuse the stems of their local counterparts. Existing online setlist
-exports retain their original behavior. Tracks played from this local playlist
-are not currently included in Companion's provider-only **Played in VirtualDJ**
-history import.
+| Local playlist | Contents |
+| --- | --- |
+| `Companion Setlist.m3u8` | Downloaded tracks from the active setlist in order. Switching setlists updates this same file. |
+| `Companion Downloads.m3u8` | All completed audio and video downloads. |
 
-Paths are relative: keep the entire `data/library` folder together when moving
-or backing it up. This generated playlist is for this local library, not a way
-to share downloaded media. Manual edits are replaced at the next refresh.
-Removing a download makes its playlist entry disappear; VirtualDJ-created stem
-files are left alone. Title and artist metadata are included for VirtualDJ's
-first import; existing VirtualDJ database entries may retain their previous tags.
+Automatic saving applies to **all eligible tracks in VirtualDJ** and uses
+additional disk space. Companion backs up the original settings as
+`settings.xml.companion-*.bak` beside `settings.xml` before applying the change.
+To stop automatic saving, choose **stemsSavedStems → Manual** in VirtualDJ.
+You can still right-click a local track and choose **Save prepared stems**
+(**Prepare saved stems** in some versions).
+
+VirtualDJ controls when separation starts. **stemsRealtimeSeparation → Always**
+starts it on load. **On-Demand** waits until you use stems. Companion leaves
+this setting alone. See the [VirtualDJ options guide](https://virtualdj.com/manuals/virtualdj/appendix/optionslist.html)
+and [stems guide](https://virtualdj.com/manuals/virtualdj/interface/stems2.html).
+
+**Stem file found** indicates a nonempty `.vdjstems` file beside the download.
+VirtualDJ checks whether it can use that file. Companion doesn't scan a custom
+**stemsSavedFolder** or delete stem files when removing downloads. Local plays
+are outside the provider-only **Played in VirtualDJ** history.
+
+Companion updates both playlists in `data/library/playlists` and checks for
+external changes every 30 seconds. **Refresh playlists** retries immediately.
+Missing, empty and unfinished files are excluded. Manual playlist edits are
+replaced at the next refresh. Keep the whole `data/library` folder together
+when moving or backing it up so the relative paths keep working.
 
 Windows acceptance testing on VirtualDJ 2025 b8472 verified manual stem saving,
 automatic saving for local MP4 and M4A files, and loading the prepared video after
@@ -177,17 +191,30 @@ same real-device acceptance test.
 
 ## Video
 
-Choose **Download video (720p maximum)**, wait for `ready`, then load the track
-from **Downloaded videos**. You can also add that video entry to a setlist.
-The ordinary search results continue to load audio.
+Choose **Companion: Download video (720p maximum)**, wait for `ready`, then load
+the track from **Downloaded videos**. You can also add that video entry to a
+setlist. To load video directly from search results, change the playback
+preference below.
 
 Video preparation selects MP4/H.264 up to 720p, with audio, and merges separate
 streams when necessary. Both streams are verified before the file becomes
 available. If the source has no matching format, preparation reports a failure;
 it does not silently substitute an audio-only file.
 
-Use VirtualDJ's video mixer/output to view the picture. This preview prepares
-the complete file before use; it does not promise immediate live video streaming.
+Use VirtualDJ's video mixer/output to view the picture. Companion prepares the
+complete file before playback.
+
+### Default search playback
+
+In **Library & Setlists**, choose **Load search results as → Audio / Video**.
+Audio is the initial setting. The preference persists across restarts.
+Search again or reopen **Last search** in VirtualDJ after changing it. Existing
+deck loads, saved audio, setlists and history retain their track type.
+
+In video mode, loading a search result automatically prepares the video and
+saves it for reuse under **Downloaded videos**. After 50 seconds VirtualDJ
+asks you to retry while the download continues. Wait for `ready` in the
+Companion panel, then load the track again.
 
 ## Local acceptance checks
 
@@ -203,17 +230,3 @@ the complete file before use; it does not promise immediate live video streaming
 Automated checks cover persistence, history parsing, authorization, cancellation,
 file ranges, storage limits, stream validation, the web panel and the Windows
 native DLL interface. Actual VirtualDJ deck behavior remains a manual test.
-
-## Default search playback (Windows 0.3.3 / macOS 0.3.3 beta 1)
-
-In **Library & Setlists**, choose **Load search results as → Audio / Video**.
-The preference is saved across restarts and applies on Windows and macOS.
-Search again or reopen **Last search** in VirtualDJ after changing it; existing
-deck loads, saved audio, setlists and history retain their track type.
-
-In video mode, loading a search result automatically downloads and prepares an
-MP4 video with audio, up to 720p. The file is saved for reuse and appears under
-**Downloaded videos**. It is not an instant video stream: if preparation takes
-longer than 50 seconds, VirtualDJ asks you to retry after the download completes.
-The download continues in the background; progress and errors appear in Companion.
-No audio-only fallback is substituted for a failed video download.

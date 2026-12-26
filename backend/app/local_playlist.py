@@ -1,4 +1,4 @@
-"""Maintain a local-file playlist without changing VirtualDJ's database or settings."""
+"""Maintain local-file playlists without changing VirtualDJ's database or settings."""
 import logging
 from pathlib import Path
 import sqlite3
@@ -21,7 +21,7 @@ class LocalDownloadPlaylist:
         with self.lock:
             temporary = None
             try:
-                rows = ['#EXTM3U', '#PLAYLIST:Companion Downloads']
+                rows = ['#EXTM3U', f'#PLAYLIST:{self.path.stem}']
                 count = 0
                 for title, artist, duration, path in items():
                     # Paths are relative to the playlist so moving/backing up the
@@ -51,7 +51,7 @@ class LocalDownloadPlaylist:
                     temporary.replace(self.path)
                 self.status = {'filename': self.filename, 'tracks': count, 'ready': True, 'error': None}
             except (OSError, ValueError, sqlite3.Error) as exc:
-                log.warning('Could not refresh local download playlist: %s', exc)
+                log.warning('Could not refresh %s: %s', self.filename, exc)
                 self.status = {**self.status, 'ready': False,
                                'error': 'Could not refresh the local playlist. Close programs using it and retry.'}
             finally:
@@ -61,3 +61,8 @@ class LocalDownloadPlaylist:
                     except OSError:
                         log.warning('Could not remove a temporary local playlist file.')
             return dict(self.status)
+
+
+class LocalSetlistPlaylist(LocalDownloadPlaylist):
+    # Keep one stable file that VirtualDJ users can bookmark across list changes.
+    filename = 'Companion Setlist.m3u8'

@@ -42,6 +42,45 @@
     el(id).replaceChildren(...rows);
     if (!rows.length) { const note = document.createElement("p"); note.className = "hint"; note.textContent = "No tracks yet."; el(id).append(note); }
   }
+  function displayStemSettings({mode, separation, customFolder, canEnable}) {
+    const automatic = mode === "Automatic";
+    el("stem-mode").textContent = mode || "Settings unavailable";
+    el("stem-mode").classList.toggle("automatic", automatic);
+    el("enable-stems").hidden = !canEnable || automatic;
+    const guidance = [];
+    if (automatic) guidance.push("VirtualDJ saves stems after separation.");
+    else if (canEnable) guidance.push("Close VirtualDJ to enable automatic saving for all local tracks. Saved stems use extra disk space.");
+    else guidance.push("In VirtualDJ Options, set stemsSavedStems to Automatic to save stems after separation.");
+    if (separation === "Always") guidance.push("Separation starts on load.");
+    else if (["On-Demand", "On Demand", "OnDemand"].includes(separation)) guidance.push("Separation starts when you use stems.");
+    else guidance.push("For separation on load, set stemsRealtimeSeparation to Always in VirtualDJ.");
+    if (customFolder) guidance.push("VirtualDJ uses a separate stems folder. Companion only detects files beside downloads.");
+    el("stem-guidance").textContent = guidance.join(" ");
+  }
+  async function stemSettings(enable = false) {
+    const check = el("check-stems"), apply = el("enable-stems"), message = el("stem-message");
+    if (check.disabled) return;
+    if (enable && !confirm("Enable automatic stem saving in VirtualDJ?\n\nThis applies to all local tracks and uses extra disk space. Companion will back up settings.xml and change only stemsSavedStems. Close VirtualDJ before continuing.")) return;
+    check.disabled = apply.disabled = true;
+    message.hidden = true;
+    try {
+      const settings = enable
+        ? await request("/api/library/stems/enable", {confirm: true})
+        : await request("/api/library/stems/check", {});
+      displayStemSettings(settings);
+      if (enable && settings.mode === "Automatic") {
+        message.textContent = "Automatic saving is on. Start VirtualDJ and load a local playlist entry.";
+        message.hidden = false;
+      }
+    } catch (error) {
+      if (!enable) displayStemSettings({});
+      message.textContent = error.message;
+      message.hidden = false;
+    } finally { check.disabled = apply.disabled = false; }
+  }
+  el("check-stems").addEventListener("click", () => stemSettings());
+  el("enable-stems").addEventListener("click", () => stemSettings(true));
+  stemSettings();
   async function refresh() {
     const state = await request("/api/library");
     if (!el("playback-mode").disabled && !el("playback-mode").matches(":focus")) el("playback-mode").value = state.playbackMode;
@@ -55,10 +94,13 @@
     el("export-setlist").href = `/api/library/setlists/${state.active}/export`;
     el("library-storage").textContent = `${formatBytes(state.usedBytes)} used`;
     el("library-free-space").textContent = `Unlimited storage · ${formatBytes(state.freeBytes)} free on disk`;
-    const playlist = state.localPlaylist;
+    const playlist = state.localPlaylist, setlist = state.localSetlist;
     el("local-playlist-status").textContent = playlist?.error || (playlist?.ready
-      ? `${playlist.filename} · ${playlist.tracks} saved ${playlist.tracks === 1 ? "track" : "tracks"} · updates automatically`
-      : "Local playlist is not ready. Click Refresh playlist to retry.");
+      ? `${playlist.tracks} ${playlist.tracks === 1 ? "download" : "downloads"} · Audio and video`
+      : "Downloads playlist unavailable. Try refreshing.");
+    el("local-setlist-status").textContent = setlist?.error || (setlist?.ready
+      ? `Active setlist · ${setlist.tracks} of ${setlist.total} downloaded`
+      : "Local setlist unavailable. Try refreshing.");
     const tracks = await request(`/api/library/folders/set-${state.active}`);
     fill("setlist-tracks", tracks.map(t => row(t.title, `${t.artist}${t.video ? " · Video" : ""}`, [
       button("Download audio", () => trackAction(t.id, "audio")), button("Download video", () => trackAction(t.id, "video")),
@@ -71,7 +113,11 @@
       actions.push(button("Remove download", async () => {
         if (confirm("Remove the saved file? Unload this track from VirtualDJ first. Your setlists will be kept.")) await trackAction(t.track, "delete");
       }));
-      return row(t.title, `${t.track.startsWith("video:") ? "Video" : "Audio"} · ${t.state}${t.filename && t.state === "ready" ? " · " + t.filename : ""}${t.error ? " · " + t.error : ""}`, actions);
+      const detail = [t.track.startsWith("video:") ? "Video" : "Audio", t.state];
+      if (t.stemsFile) detail.push("Stem file found");
+      if (t.state === "ready" && t.filename) detail.push(t.filename);
+      if (t.error) detail.push(t.error);
+      return row(t.title, detail.join(" · "), actions);
     }));
     fill("history-tracks", state.history.map(t => row(t.title, t.artist, [button("Add to setlist", () => trackAction(t.id, "add"))])));
   }
@@ -177,7 +223,7 @@
     opener.disabled = true;
     try {
       await request("/api/library/local-playlist/open-folder", {});
-      el("library-message").textContent = "Playlist folder opened. Browse to Companion Downloads.m3u8 in VirtualDJ to use local files.";
+      el("library-message").textContent = "Playlist folder opened. Browse to either local playlist in VirtualDJ.";
       await refresh();
     } catch (error) { el("library-message").textContent = error.message; }
     finally { opener.disabled = false; }

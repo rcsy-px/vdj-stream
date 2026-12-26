@@ -345,6 +345,8 @@ async def test_proxy_rejects_upstream_error(monkeypatch) -> None:
 
 
 def test_search_falls_back_to_browser(monkeypatch) -> None:
+    monkeypatch.setattr("backend.app.main.chromium_active", True)
+
     async def ytdlp_failure(query: str, limit: int):
         raise RuntimeError("yt-dlp unavailable")
 

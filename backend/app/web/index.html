@@ -91,15 +91,33 @@
       <button type="button" id="open-download-folder">Open download folder</button>
     </div>
     <details open><summary>Downloads</summary>
-      <div class="library-toolbar"><strong>Local playlist for saved stems</strong><button type="button" id="open-local-playlist">Open playlist folder</button><button type="button" id="refresh-local-playlist">Refresh playlist</button></div>
-      <p class="hint" id="local-playlist-status" role="status" aria-live="polite">Checking local playlist…</p>
-      <details><summary>How to use saved stems</summary>
-        <ol class="hint"><li>Download the audio or video and wait until it is ready.</li><li>Click <strong>Open playlist folder</strong>. Browse to <strong>Companion Downloads.m3u8</strong> in VirtualDJ and load tracks from that playlist.</li><li>Right-click a track and choose <strong>Save prepared stems</strong> (called <strong>Prepare saved stems</strong> in some versions), or set <strong>stemsSavedStems</strong> to <strong>Automatic</strong> in VirtualDJ to save stems after separation.</li></ol>
-        <p class="hint">Companion keeps this local playlist up to date. Reopen it in VirtualDJ after downloads change. Load from this playlist again to reuse local saved stems; online search entries remain separate. VirtualDJ creates the stems. Companion does not change your VirtualDJ settings. Keep the playlists and media folders together when moving your library.</p>
-      </details>
+      <section class="stem-panel" aria-labelledby="stem-heading">
+        <div class="library-toolbar">
+          <h3 id="stem-heading">Saved stems</h3>
+          <span id="stem-mode" role="status">Checking settings…</span>
+          <button type="button" class="compact" id="check-stems">Check settings</button>
+          <button type="button" class="gold" id="enable-stems" hidden>Enable automatic saving</button>
+        </div>
+        <p class="hint" id="stem-guidance"></p>
+        <p id="stem-message" role="status" hidden></p>
+        <p class="hint">To reuse stems, load the same file from either local playlist in VirtualDJ each time. Online search and source entries stay separate.</p>
+        <div class="stem-playlists">
+          <div><strong>Companion Setlist.m3u8</strong><p id="local-setlist-status" class="hint" role="status">Checking active setlist…</p></div>
+          <div><strong>Companion Downloads.m3u8</strong><p id="local-playlist-status" class="hint" role="status">Checking downloads…</p></div>
+        </div>
+        <div class="library-toolbar"><button type="button" id="open-local-playlist">Open playlist folder</button><button type="button" id="refresh-local-playlist">Refresh playlists</button></div>
+        <details><summary>How to use saved stems</summary>
+          <ol class="hint">
+            <li>Download the audio or video version in your setlist. Wait for it to show as ready.</li>
+            <li>In VirtualDJ Options, choose <strong>stemsSavedStems → Automatic</strong> to save after separation. For separation on load, choose <strong>stemsRealtimeSeparation → Always</strong>. You can also right-click a local track and choose <strong>Save prepared stems</strong>.</li>
+            <li>Open the playlist folder and browse to either playlist in VirtualDJ. Load a track and let separation finish. Reopen the playlist after changing your setlist or downloads.</li>
+          </ol>
+          <p class="hint">Companion checks the last settings saved to disk. Close VirtualDJ before changing them here. “Stem file found” means a .vdjstems file exists beside the download. Files in a custom stems folder are outside this check.</p>
+        </details>
+      </section>
       <div class="library-toolbar"><label for="filename-mode">Save new files using</label><select id="filename-mode" aria-describedby="filename-hint"><option value="id">Video ID</option><option value="title">Track title + ID</option></select></div>
       <p class="hint" id="filename-hint">Applies to new downloads only. Existing files keep their names. A unique ID keeps tracks with the same title separate.</p>
-      <p class="hint">No library or per-file size limit. Downloads stop at low disk space (2 GB reserve); free up space and retry. One download at a time, up to 20 queued. Unload a track before removing its saved file.</p><div id="download-tracks" class="library-list"></div></details>
+      <p class="hint">No library or per-file size limit. Downloads stop at the 2 GB free-space reserve. Free up space and retry. Up to 20 downloads can be active or waiting, with one running at a time. Unload a track before removing its saved file.</p><div id="download-tracks" class="library-list"></div></details>
     <details><summary>Played in VirtualDJ</summary><p class="hint">Read from VirtualDJ History every 30 seconds. Only tracks recorded by VirtualDJ count as played; loading a deck alone does not count.</p><div id="history-tracks" class="library-list"></div></details>
   </section>
   <section class="module diagnostics-module" aria-labelledby="diagnostics-title">

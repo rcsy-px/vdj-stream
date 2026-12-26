@@ -5,8 +5,9 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import FileResponse, PlainTextResponse
 from pydantic import BaseModel, Field
-from .library import track_parts, clean
+from .library import track_parts, clean, vdj_home
 from .playlist_import import from_csv, from_link
+from .stem_settings import enable_automatic_stems, read_stem_settings
 from .takeout import MAX_CSV_BYTES
 from .ytdlp_runner import YtDlpBusyError
 
@@ -25,6 +26,10 @@ class FilenameSettings(BaseModel):
 
 class SearchSettings(BaseModel):
     source: Literal['youtube', 'music_songs', 'music_videos']
+
+
+class StemConfirmation(BaseModel):
+    confirm: bool = Field(strict=True)
 
 
 class PlaylistImport(BaseModel):
@@ -77,12 +82,34 @@ def routes(library, token, app_busy=lambda: False):
         library.set_filename_mode(body.mode)
         return {'ok': True}
 
+    def settings_home():
+        return library.history_home if library.history_home is not None else vdj_home()
+
+    @router.post('/api/library/stems/check')
+    async def check_stems(request: Request):
+        authorize(request)
+        return await asyncio.to_thread(read_stem_settings, settings_home())
+
+    @router.post('/api/library/stems/enable')
+    async def enable_stems(request: Request, body: StemConfirmation):
+        authorize(request)
+        if not body.confirm:
+            raise HTTPException(400, 'Confirm the change to VirtualDJ settings first.')
+        try:
+            return await asyncio.to_thread(enable_automatic_stems, settings_home())
+        except RuntimeError as exc:
+            raise HTTPException(409, str(exc)) from exc
+        except OSError as exc:
+            raise HTTPException(503, 'Could not save VirtualDJ settings. Check folder permissions.') from exc
+
     @router.post('/api/library/local-playlist/refresh')
     async def refresh_local_playlist(request: Request):
         authorize(request)
         result = await asyncio.to_thread(library.refresh_local_playlist)
         if not result['ready']:
             raise HTTPException(503, result['error'])
+        if not library.local_setlist.status['ready']:
+            raise HTTPException(503, 'Could not refresh Companion Setlist.m3u8. Close programs using it and retry.')
         return result
 
     @router.post('/api/library/local-playlist/open-folder')
@@ -184,8 +211,11 @@ def routes(library, token, app_busy=lambda: False):
             elif action == 'remove':
                 library.remove(track)
             elif action == 'cancel':
-                await library.cancel(video_id)
-                await library.cancel('video:' + video_id)
+                # The native menu can start a video download from an audio
+                # result (and vice versa). Panel rows always name the exact job.
+                if request.headers.get('x-vdj-companion') == '1' and track not in library.tasks:
+                    track = 'video:' + video_id if track == video_id else video_id
+                await library.cancel(track)
             elif action == 'delete':
                 await library.delete(track)
             else:

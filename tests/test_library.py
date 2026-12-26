@@ -207,6 +207,28 @@ def test_offline_file_supports_head_ranges_and_survives_network_absence(library)
         assert client.get(f'/stream/library/{TRACK}/file.m4a', headers={'Range': 'bytes=50-'}).status_code == 416
 
 
+def test_cancel_targets_one_download_and_preserves_native_menu_fallback(library, monkeypatch):
+    audio, video = TRACK, 'video:' + TRACK
+    active = {audio: object(), video: object()}
+    monkeypatch.setattr(library, 'tasks', active)
+    async def cancel(key):
+        active.pop(key, None)
+    monkeypatch.setattr(library, 'cancel', cancel)
+    app = FastAPI()
+    app.include_router(routes(library, 'secret'))
+    headers = {'X-Shutdown-Token': 'secret'}
+    endpoint = f'/api/library/tracks/{audio}/cancel'
+    with TestClient(app) as client:
+        assert client.post(endpoint, headers=headers).status_code == 200
+        assert set(active) == {video}
+        # A stale panel row must not cancel the other format.
+        assert client.post(endpoint, headers=headers).status_code == 200
+        assert set(active) == {video}
+        headers['X-VDJ-Companion'] = '1'
+        assert client.post(endpoint, headers=headers).status_code == 200
+        assert not active
+
+
 async def test_cancellation_leaves_no_partial_download_or_stuck_queue(library):
     entered = asyncio.Event()
     class Runner:

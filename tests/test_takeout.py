@@ -21,7 +21,7 @@ def test_takeout_preserves_order_case_and_reports_skipped_rows():
 def test_legacy_takeout_ignores_metadata_even_with_quoted_newlines():
     text = (
         'Playlist ID,Channel ID,Time Created,Time Updated,Title,Description,Visibility\n'
-        'PLsomePlaylist,UCsomeChannel,,,"Title, with comma","Note\n01234567890",Private\n\n'
+        'PLsomePlaylist,UCsomeChannel,,,"Video ID","Note, with comma\n01234567890",Private\n\n'
         'Video ID,Time Added\n'
         'a1-b23_c456,2024-06-02 08:02:09 UTC\n'
     )
@@ -34,6 +34,14 @@ def test_legacy_takeout_ignores_metadata_even_with_quoted_newlines():
 ])
 def test_takeout_recognizes_export_headers(header):
     assert parse_takeout(f'{header}\n01234567890,2023-07-17T17:52:49+00:00') == (['01234567890'], 0)
+
+
+def test_takeout_uses_video_id_column_and_skips_short_rows():
+    text = ('Time Added,Videóazonosító,Title\n'
+            '2026-12-19,abcdefghijk,First\n'
+            '12345678901\n'
+            '2026-12-20,ZYXWVUTSRQP,Second\n')
+    assert parse_takeout(text) == (['abcdefghijk', 'ZYXWVUTSRQP'], 1)
 
 
 @pytest.mark.parametrize('text', [

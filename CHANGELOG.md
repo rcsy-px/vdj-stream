@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.7.0 - 2026-12-26
+
+- Show VirtualDJ's saved stems setting in Downloads. With VirtualDJ closed, you can back up its settings and enable automatic saving for local tracks. Downloads also flag nearby `.vdjstems` files.
+- Keep `Companion Setlist.m3u8` in sync with the active setlist's downloaded tracks in order, including imported playlists. Online entries and exports keep their existing behavior.
+- Treat empty downloads as missing in the panel and native source so they can be retried.
+- Cancel only the selected download when both audio and video are queued for a track.
+- Read the Video ID column in Takeout playlist exports even when it follows another column.
+- Load the control panel logo from the application folder when using a custom data directory.
+- Includes macOS 0.7.0 beta 1 for Apple Silicon and Intel.
+
 ## 0.6.0 - 2026-12-19
 
 - Make Chromium optional on Windows and macOS. Disable or restore the search fallback from the panel or launcher. The preference persists across updates.
@@ -31,6 +41,17 @@
 - Recover valid saved audio/video before downloading again when its library record is missing or stale.
 - Add an optional **Track title + ID** filename setting for new downloads on Windows and macOS; existing filenames stay unchanged.
 - Includes macOS 0.4.0 beta 1 for Intel and Apple Silicon.
+
+## 0.3.3 - 2026-11-20
+
+- Choose audio or video for new search results and Last search. Video preparation continues in the background if the deck times out.
+- Includes macOS 0.3.3 beta 1.
+
+## 0.3.2 - 2026-11-19
+
+- Show download storage usage and free space, and open the media folder from the control panel.
+- Remove the library and per-file size caps while retaining the 2 GB free-space reserve.
+- Includes macOS 0.3.2 beta 1.
 
 ## 0.3.1 - 2026-11-17
 

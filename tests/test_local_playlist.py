@@ -62,6 +62,10 @@ def test_unusable_files_are_excluded(library, state, content, exists):
         path.unlink()
     assert library.refresh_local_playlist()['tracks'] == 0
     assert entries(library) == []
+    assert library.media(TRACK) is None
+    assert library.tracks('downloads') == []
+    if state == 'ready':
+        assert library.state()['downloads'][0]['state'] == 'missing'
 
 
 def test_virtualdj_metadata_preserves_ampersands_without_tag_or_line_injection(library):

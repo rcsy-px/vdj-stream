@@ -7,6 +7,6 @@
                     "plugin/online-source/VdjCompanionSource.vcxproj":  "445a01d68f30656e64a64b1db2d4fb503e6d1d8f2eb7fcb318f5b786a0c67b4f",
                     "plugin/online-source/src/Main.cpp":  "857cfa7e4ba58f52f1a4e40e09379dbce2890e725dd419592a47aa5c4b5d2513"
                 },
-    "sha256":  "31a046f13a3aa6fbcb6ababff2bf6df69066f4220d3a2423fd831a880c8fe168",
-    "version":  "0.6.0"
+    "sha256":  "6fc2bd1e4676cb5a1b53ff44f8783e7aecbbbb51d2376ca85aeab1d188ee8ae8",
+    "version":  "0.7.0"
 }

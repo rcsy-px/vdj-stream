@@ -1,6 +1,7 @@
 # Portable Tools
 
-All generated tools and runtimes remain inside the project:
+The Windows launcher keeps its tools and runtimes inside the project.
+For the Mac launcher, see [macOS setup](MACOS.md#download-and-start-companion).
 
 - `tools/uv`
 - `tools/python`
@@ -9,9 +10,10 @@ All generated tools and runtimes remain inside the project:
 - `tools/playwright-browsers`
 - `.cache/uv`
 
-`START.bat` runs the idempotent setup flow. It downloads uv and yt-dlp from
-their official GitHub releases and the essentials FFmpeg build from gyan.dev.
-Existing tools are left in place. The control panel checks the installed yt-dlp
+`START.bat` downloads uv and yt-dlp from their official GitHub releases.
+For FFmpeg Essentials it checks the build author's GitHub mirror first and
+uses gyan.dev if the mirror lookup fails. It reuses valid local tools.
+The control panel checks the installed yt-dlp
 version and the latest stable release; updates are installed only when you click
 **Update yt-dlp**. The setup also creates `.venv`, syncs Python
 dependencies, installs Chromium locally unless disabled, starts the backend in the background,

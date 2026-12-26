@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import shutil
 import sqlite3
+import stat
 import subprocess
 import sys
 import time
@@ -16,7 +17,7 @@ import uuid
 import weakref
 import xml.etree.ElementTree as ET
 from urllib.parse import unquote
-from .local_playlist import LocalDownloadPlaylist
+from .local_playlist import LocalDownloadPlaylist, LocalSetlistPlaylist
 from .search.base import youtube_thumbnail_url
 
 log = logging.getLogger(__name__)
@@ -69,6 +70,7 @@ class Library:
         self.poller = None
         self.history_seen = {}
         self.local_playlist = LocalDownloadPlaylist(self.root)
+        self.local_setlist = LocalSetlistPlaylist(self.root)
 
     @contextmanager
     def db(self):
@@ -157,6 +159,11 @@ class Library:
                 db.execute('INSERT INTO entries VALUES (?,?,?)',
                            (key, ('video:' if video else '') + item.id, position))
             db.execute("UPDATE config SET value=? WHERE key='active'", (key,))
+        if tracks:
+            # Imports can fill missing titles on previously saved downloads.
+            self.refresh_local_playlist()
+        else:
+            self._refresh_local_setlist()
         return key
 
     def activate(self, key):
@@ -164,6 +171,7 @@ class Library:
             if not db.execute('SELECT 1 FROM lists WHERE id=?', (key,)).fetchone():
                 raise ValueError('Setlist not found.')
             db.execute("UPDATE config SET value=? WHERE key='active'", (key,))
+        self._refresh_local_setlist()
 
     def delete_list(self, key):
         if key == 'default':
@@ -172,16 +180,19 @@ class Library:
             db.execute('DELETE FROM entries WHERE list_id=?', (key,))
             db.execute('DELETE FROM lists WHERE id=?', (key,))
             db.execute("UPDATE config SET value='default' WHERE key='active' AND value=?", (key,))
+        self._refresh_local_setlist()
 
     def add(self, track):
         track_parts(track)
         with self.db() as db:
             db.execute('INSERT OR IGNORE INTO entries VALUES (?,?,?)', (self.active(), track, time.time()))
+        self._refresh_local_setlist()
 
     def remove(self, track):
         track_parts(track)
         with self.db() as db:
             db.execute('DELETE FROM entries WHERE list_id=? AND track=?', (self.active(), track))
+        self._refresh_local_setlist()
 
     def folders(self):
         with self.db() as db:
@@ -270,25 +281,58 @@ class Library:
                      'netsearch://plugin-VDJ Companion Source/' + item['id']]
         return '\n'.join(rows) + '\n'
 
-    def _local_playlist_items(self):
+    @staticmethod
+    def _ready_file(media, filename):
+        if not filename:
+            return None
+        path = (media / filename).resolve()
+        try:
+            if path.parent == media and path.is_file() and path.stat().st_size > 0:
+                return path
+        except FileNotFoundError:
+            # A saved file can disappear between checking it and reading its size.
+            pass
+        return None
+
+    @staticmethod
+    def _has_stems_file(path):
+        # VirtualDJ may use a custom folder. Only report an adjacent file
+        # without following symlinks or trying to validate its contents.
+        try:
+            info = path.with_name(path.name + '.vdjstems').lstat()
+            return stat.S_ISREG(info.st_mode) and info.st_size > 0
+        except OSError:
+            return False
+
+    def _local_playlist_items(self, *, setlist=False):
+        query = """SELECT d.track, d.filename, t.title, t.artist, t.duration
+            FROM downloads d LEFT JOIN tracks t
+            ON t.id = CASE WHEN d.track LIKE 'video:%' THEN substr(d.track,7) ELSE d.track END
+            """
+        if setlist:
+            # Join on the full key so audio and video never substitute for each other.
+            query += """JOIN entries e ON e.track=d.track
+                WHERE d.state='ready' AND e.list_id=(SELECT value FROM config WHERE key='active')
+                ORDER BY e.added, e.rowid"""
+        else:
+            query += "WHERE d.state='ready' ORDER BY t.title COLLATE NOCASE, d.track"
         with self.db() as db:
-            rows = db.execute("""SELECT d.track, d.filename, t.title, t.artist, t.duration
-                FROM downloads d LEFT JOIN tracks t
-                ON t.id = CASE WHEN d.track LIKE 'video:%' THEN substr(d.track,7) ELSE d.track END
-                WHERE d.state='ready' ORDER BY t.title COLLATE NOCASE, d.track""").fetchall()
+            rows = db.execute(query).fetchall()
         media = (self.root / 'media').resolve()
         for row in rows:
-            if not row['filename']:
-                continue
-            path = (media / row['filename']).resolve()
-            if path.parent == media and path.is_file() and path.stat().st_size > 0:
+            if path := self._ready_file(media, row['filename']):
                 yield row['title'] or row['track'], row['artist'] or '', row['duration'], path
 
+    def _refresh_local_setlist(self):
+        self.local_setlist.refresh(lambda: self._local_playlist_items(setlist=True))
+
     def refresh_local_playlist(self):
-        return self.local_playlist.refresh(self._local_playlist_items)
+        result = self.local_playlist.refresh(self._local_playlist_items)
+        self._refresh_local_setlist()
+        return result
 
     def open_local_playlist_folder(self):
-        if not self.refresh_local_playlist()['ready']:
+        if not self.refresh_local_playlist()['ready'] and not self.local_setlist.status['ready']:
             raise RuntimeError('Local playlist is not ready.')
         self._open_folder(self.local_playlist.path.parent)
 
@@ -341,10 +385,7 @@ class Library:
         track_parts(track)
         with self.db() as db:
             row = db.execute("SELECT filename FROM downloads WHERE track=? AND state='ready'", (track,)).fetchone()
-        if not row or not row[0]:
-            return None
-        path = (self.root / 'media' / row[0]).resolve()
-        return path if path.parent == (self.root / 'media').resolve() and path.is_file() else None
+        return self._ready_file((self.root / 'media').resolve(), row[0]) if row else None
 
     def media_candidates(self, track):
         """Only our final files with this exact ID/type, or its recorded filename."""
@@ -409,21 +450,28 @@ class Library:
             return await self._recover_media(track)
 
     def state(self):
+        media = (self.root / 'media').resolve()
         with self.db() as db:
+            active = db.execute("SELECT value FROM config WHERE key='active'").fetchone()[0]
+            total = db.execute('SELECT COUNT(*) FROM entries WHERE list_id=?', (active,)).fetchone()[0]
             lists = [dict(r) for r in db.execute('SELECT * FROM lists ORDER BY name')]
             jobs = [dict(r) for r in db.execute('SELECT * FROM downloads ORDER BY rowid DESC')]
             for job in jobs:
                 row = db.execute('SELECT title FROM tracks WHERE id=?', (track_parts(job['track'])[0],)).fetchone()
                 job['title'] = row[0] if row else job['track']
-                if job['state'] == 'ready' and not self.media(job['track']):
-                    job['state'] = 'missing'
-        return {'lists': lists, 'active': self.active(), 'downloads': jobs,
+                if job['state'] == 'ready':
+                    if path := self._ready_file(media, job['filename']):
+                        job['stemsFile'] = self._has_stems_file(path)
+                    else:
+                        job['state'] = 'missing'
+        return {'lists': lists, 'active': active, 'downloads': jobs,
                 'usedBytes': sum(p.stat().st_size for p in (self.root / 'media').iterdir() if p.is_file()),
                 'quotaBytes': None, 'freeBytes': shutil.disk_usage(self.root).free,
                 'playbackMode': self.playback_mode(),
                 'filenameMode': self.filename_mode(),
                 'searchSource': self.search_source(),
                 'localPlaylist': dict(self.local_playlist.status),
+                'localSetlist': {**self.local_setlist.status, 'total': total},
                 'history': self.tracks('history')}
 
     def open_download_folder(self):

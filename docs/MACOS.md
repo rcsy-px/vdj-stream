@@ -5,21 +5,31 @@ alongside VirtualDJ and provides a browser control panel for status and updates.
 
 **Public beta · Intel and Apple Silicon · macOS 14 or later**
 
-[Download 0.6.0 beta 1](https://github.com/rcsy-px/vdj-stream/releases/download/macos-v0.6.0-beta.1/vdj-companion-0.6.0-beta.1-macos-universal.zip)
-· [Release notes](https://github.com/rcsy-px/vdj-stream/releases/tag/macos-v0.6.0-beta.1)
+[Download 0.7.0 beta 1](https://github.com/rcsy-px/vdj-stream/releases/download/macos-v0.7.0-beta.1/vdj-companion-0.7.0-beta.1-macos-universal.zip)
+· [Release notes](https://github.com/rcsy-px/vdj-stream/releases/tag/macos-v0.7.0-beta.1)
 · [Report a problem](https://github.com/rcsy-px/vdj-stream/issues)
 
 No GitHub account is needed to download. Installation and update flows have
 automated tests on both Mac CPU families, but search and deck playback still need
 feedback from people using real VirtualDJ installations.
 
-**New in 0.6.0 beta 1** · [Import YouTube playlists](#bring-in-a-youtube-playlist) or [skip the optional Chromium search fallback](#save-space-without-chromium).
+**New in 0.7.0 beta 1** · [Enable automatic stem saving](LIBRARY-PREVIEW.md#local-downloads-and-saved-stems) and play downloaded tracks in setlist order.
 
 ## Library features
 
-For saved stems, open **Library & Setlists → Downloads → Open playlist folder**, then browse to **Companion Downloads.m3u8** in VirtualDJ. Load tracks from that list and use **Save prepared stems**, or enable **stemsSavedStems → Automatic** in VirtualDJ. Online source entries remain separate. Stem behavior has been checked in Windows VirtualDJ. Mac VirtualDJ acceptance testing is still needed.
+For [saved stems](LIBRARY-PREVIEW.md#local-downloads-and-saved-stems), open
+**Library & Setlists → Downloads**. With VirtualDJ closed, choose **Enable
+automatic saving** if offered. You can also set **stemsSavedStems → Automatic**
+in VirtualDJ. Click **Open playlist folder** and browse to **Companion Setlist.m3u8**
+or **Companion Downloads.m3u8** in VirtualDJ. Load from the local playlist each
+time. Online entries remain separate. Stem saving has been checked in Windows
+VirtualDJ. Mac VirtualDJ acceptance testing is still needed.
 
-Version 0.4.0 adds a Search source selector for YouTube and YouTube Music (Songs / Videos), title-based download filenames and saved-media recovery. Setlists, offline audio, prepared videos up to 720p, played-track history and Last search are included. Right-click a track for the Companion: actions. See [the library guide](LIBRARY-PREVIEW.md) for details; its Windows installation steps do not apply to macOS.
+Use **Search source** to choose YouTube or YouTube Music (Songs or Videos).
+Choose **Load search results as** separately for audio or video up to 720p.
+Right-click a track in VirtualDJ to download it or add it to your active
+setlist. See [the library guide](LIBRARY-PREVIEW.md) for Last search, history,
+saved files and recovery. Follow the Mac installation steps below.
 
 ## Before you start
 
@@ -33,7 +43,7 @@ installation. The launcher downloads the required tools into its own folder.
 ## Download and start Companion
 
 1. Download the **macOS ZIP** linked above. Under release **Assets**, choose
-   `vdj-companion-0.6.0-beta.1-macos-universal.zip`.
+   `vdj-companion-0.7.0-beta.1-macos-universal.zip`.
    The same ZIP works on Intel and Apple Silicon.
 2. Double-click the ZIP to extract it. Move the extracted folder somewhere
    permanent and writable, such as inside your home folder, **before** running it.

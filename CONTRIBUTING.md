@@ -4,10 +4,28 @@ Contributions and focused bug reports are welcome.
 
 ## Development setup
 
-1. Run `START.bat` once to prepare the local environment.
-2. Run `.venv\Scripts\python -m pytest -q` before submitting changes.
-3. Keep the backend bound to `127.0.0.1`.
-4. Do not commit runtime data, logs, downloaded tools, credentials, or cookies.
+Use a source checkout for development. From its root, run the same backend
+checks as CI with uv and Python 3.12.
+
+```powershell
+uv sync --locked --python 3.12
+uv run --locked python -m pytest -q
+```
+
+If the Windows launcher already prepared your environment, you can use
+`.\tools\uv\uv.exe` in place of `uv`. After a lockfile change, sync before
+running `.\.venv\Scripts\python.exe -m pytest -q` directly. The development
+group includes `httpx2` for Starlette's test client. The backend still uses
+`httpx` for its own requests.
+
+Tests use a temporary library, search cache and VirtualDJ home. Reserve
+`START.bat` for interactive testing because it also installs the plugin and
+starts the backend.
+See [macOS development and validation](docs/MACOS.md#development-and-validation)
+for the Mac build and smoke checks.
+
+Keep the backend bound to `127.0.0.1`. Leave runtime data, logs, downloaded
+tools, credentials and cookies out of commits.
 
 ## Native plugin changes
 

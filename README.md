@@ -4,7 +4,7 @@
 
 <h1 align="center">VDJ Companion</h1>
 
-> **New in 0.6.0** · Import YouTube playlists as VirtualDJ setlists and [skip Chromium to save disk space](#save-space-without-chromium).
+> **New in 0.7.0** · [Enable automatic stem saving](docs/LIBRARY-PREVIEW.md#local-downloads-and-saved-stems) and play downloaded tracks in setlist order.
 > [Library guide](docs/LIBRARY-PREVIEW.md) · [macOS public beta](docs/MACOS.md)
 
 <p align="center">
@@ -74,9 +74,10 @@ Open **[127.0.0.1:8765](http://127.0.0.1:8765/)** whenever the backend is runnin
 | Run checks | Tests YouTube search, the fallback when enabled, and audio delivery. |
 | Live logs | Shows activity and error details for troubleshooting. |
 | Search source | Choose YouTube, YouTube Music Songs, or YouTube Music Videos; then search again in VirtualDJ. |
+| Load search results as | Choose audio or prepared video up to 720p. Search again or reopen **Last search** to apply the choice. |
 | Import YouTube playlist | Create a new audio or video setlist from a link or an exported playlist. |
 | Save new files using | Choose ID-only or track title + ID filenames. Existing files keep their names. |
-| Local playlist for saved stems | Open the generated download playlist in VirtualDJ to use its local-file stem saving. |
+| Saved stems | [Enable automatic saving](docs/LIBRARY-PREVIEW.md#local-downloads-and-saved-stems) and load downloaded tracks from a local playlist in setlist order or from all downloads. |
 | Shutdown backend | Stops the service. Use it when you're finished streaming. |
 
 `STOP.bat` also stops the service. `START-DEBUG.bat` opens a visible console for troubleshooting.
